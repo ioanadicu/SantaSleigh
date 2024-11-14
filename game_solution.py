@@ -2,7 +2,7 @@
 Imports
 '''
 from tkinter import Tk, Canvas  # Basic Tkinter imports
-from time import sleep           # For adding delays in animations
+from time import sleep, time    # For adding delays in animations
 from random import randint as rand  # For generating random numbers
 
 
@@ -15,13 +15,13 @@ canvasHeight = 400
 santaSize = 40
 obstacleWidth = 30
 obstacleHeight = 100
-giftSize = 20
+giftSize = 35
 gravity = 0.4
 jumpStrength = -0.4
 obstacleSpeed = 5
 isJumping = False   
 maxVelocity = 5
-
+lastGiftTime = time()
   
 
 '''  
@@ -88,23 +88,41 @@ def santa_physics():
     # Moving Santa
     canvas.coords(santa, santaX, santaY, santaX + santaSize, santaY + santaSize)
 
-
-
 def santa_jump(event):
-    '''
-    Start Santa's jump
-    '''
     global santaVelocity, isJumping
     isJumping = True
     
 def stop_jump(event):
-    '''
-    Stop Santa's jump
-    '''
     global santaVelocity, isJumping
     isJumping = False
 
+def create_gift():
+    # Setting the gift on the right part of the screen at a random y
+    x = canvasWidth
+    y = rand(0, canvasHeight - giftSize)
 
+    # Creating the shape and adding it into the list
+    gift = canvas.create_rectangle(x, y, x + giftSize, y + giftSize)
+    gifts.append(gift)
+
+def move_gifts():
+    for gift in gifts:
+        canvas.move(gift, -obstacleSpeed, 0)
+
+        # Check if Santa collides with any gift
+        gift_coords = canvas.coords(gift)
+        santa_coords = canvas.coords(santa)
+
+        # Collision detection
+        if (santa_coords[0] < gift_coords[2] and santa_coords[2] > gift_coords[0] and
+            santa_coords[1] < gift_coords[3] and santa_coords[3] > gift_coords[1]):
+            canvas.delete(gift)
+            gifts.remove(gift)  # Remove collected gift
+
+        # Remove gift if it moves off the screen
+        elif gift_coords[2] < 0:  # If the right edge of the gift is off-screen
+            canvas.delete(gift)
+            gifts.remove(gift)
 
 '''
 Setting up controls
@@ -118,7 +136,15 @@ window.bind("<KeyRelease-space>", stop_jump)
 Main game loop
 '''
 def game_loop():
+    global lastGiftTime
+
     santa_physics()
+    move_gifts()
+
+    currentTime = time()
+    if currentTime - lastGiftTime >= 2:
+        create_gift()
+        lastGiftTime = currentTime
 
     window.after(20, game_loop)
 
