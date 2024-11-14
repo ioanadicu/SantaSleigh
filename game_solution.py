@@ -147,12 +147,12 @@ def move_obstacles():
         if (santa_coords[0] < obstacle_coords[2] and santa_coords[2] > obstacle_coords[0] and
             santa_coords[1] < obstacle_coords[3] and santa_coords[3] > obstacle_coords[1]):
             canvas.delete(obstacle)
-            gifts.remove(obstacle)  # Remove collected gift
+            obstacles.remove(obstacle)  # Remove collected gift
 
-        # Remove gift if it moves off the screen
+        # Remove obstacle if it moves off the screen
         elif obstacle_coords[2] < 0:  # If the right edge of the gift is off-screen
             canvas.delete(obstacle)
-            gifts.remove(obstacle)
+            obstacles.remove(obstacle)
 
 '''
 Setting up controls
