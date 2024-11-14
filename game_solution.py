@@ -5,8 +5,6 @@ from tkinter import Tk, Canvas  # Basic Tkinter imports
 from time import sleep, time    # For adding delays in animations
 from random import randint as rand  # For generating random numbers
 
-
-
 '''
 Defining constants  
 '''
@@ -22,8 +20,8 @@ obstacleSpeed = 5
 isJumping = False   
 maxVelocity = 5
 lastGiftTime = time()
+lastObstacleTime = time()
   
-
 '''  
 Initial setup
 '''
@@ -31,8 +29,6 @@ window = Tk()
 window.title("Santa's Sleigh Journey")
 canvas = Canvas(window, width = canvasWidth, height = canvasHeight, bg = "blue")
 canvas.pack()
-
-
 
 '''
 Initialising and adding santa to canvas
@@ -43,18 +39,18 @@ santaVelocity = 0
 
 santa = canvas.create_rectangle(santaX, santaY, santaX + santaSize, santaY + santaSize, fill = "red")
 
-
-
 '''
 Lists of obstacles and gifts
 '''
 obstacles = []
 gifts = []
 
-
-
 '''
 Functions
+'''
+
+'''
+Santa
 '''
 def santa_physics():
     ''' 
@@ -96,6 +92,9 @@ def stop_jump(event):
     global santaVelocity, isJumping
     isJumping = False
 
+'''
+Gifts
+'''
 def create_gift():
     # Setting the gift on the right part of the screen at a random y
     x = canvasWidth
@@ -125,27 +124,59 @@ def move_gifts():
             gifts.remove(gift)
 
 '''
+Obstacles
+'''
+def create_obstacle():
+    # Setting the obstacle on the right part of the screen at a random y
+    x = canvasWidth
+    y = rand(0, canvasHeight - obstacleHeight)
+
+    # Creating the shape and adding it into the list
+    obstacle = canvas.create_rectangle(x, y, x + obstacleWidth, y + obstacleHeight, fill = "purple")
+    obstacles.append(obstacle)
+
+def move_obstacles():
+    for obstacle in obstacles:
+        canvas.move(obstacle, -obstacleSpeed, 0)
+
+        # Check if Santa collides with any gift
+        obstacle_coords = canvas.coords(obstacle)
+        santa_coords = canvas.coords(santa)
+
+        # Collision detection
+        if (santa_coords[0] < obstacle_coords[2] and santa_coords[2] > obstacle_coords[0] and
+            santa_coords[1] < obstacle_coords[3] and santa_coords[3] > obstacle_coords[1]):
+            canvas.delete(obstacle)
+            gifts.remove(obstacle)  # Remove collected gift
+
+        # Remove gift if it moves off the screen
+        elif obstacle_coords[2] < 0:  # If the right edge of the gift is off-screen
+            canvas.delete(obstacle)
+            gifts.remove(obstacle)
+
+'''
 Setting up controls
 '''
 window.bind("<KeyPress-space>", santa_jump)
 window.bind("<KeyRelease-space>", stop_jump)
 
-
-
 '''
 Main game loop
 '''
 def game_loop():
-    global lastGiftTime
+    global lastGiftTime, lastObstacleTime
 
     santa_physics()
     move_gifts()
+    move_obstacles()
 
     currentTime = time()
-    if currentTime - lastGiftTime >= 2:
+    if currentTime - lastGiftTime >= 3:
         create_gift()
         lastGiftTime = currentTime
-
+    if currentTime - lastObstacleTime >= 5:
+        create_obstacle()
+        lastObstacleTime = currentTime
     window.after(20, game_loop)
 
 game_loop()
