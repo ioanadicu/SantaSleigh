@@ -1,6 +1,3 @@
-'''
-Imports
-'''
 from tkinter import Tk, Canvas, PhotoImage  # Basic Tkinter imports
 from time import sleep, time    # For adding delays in animations
 from random import randint as rand  # For generating random numbers
@@ -21,7 +18,6 @@ isJumping = False
 maxVelocity = 5
 lastGiftTime = time()
 lastObstacleTime = time()
-retrievingSpeed = -5
 lives = 3
 gameRunning = True
 santaCollision = False
@@ -32,27 +28,30 @@ Initial setup
 window = Tk()
 window.title("Santa's Sleigh Journey")
 canvas = Canvas(window, width = canvasWidth, height = canvasHeight, bg = "lightblue")
-canvas.pack()
+canvas.pack() 
 
-grinchImage = PhotoImage(file = "grinch.png")
-santaImage = PhotoImage(file = "santa.png")
-giftImage = PhotoImage(file = "gift.png")
+# Loading images
+grinchImage = PhotoImage(file="grinch.png")
+santaImage = PhotoImage(file="santa.png")
+giftImage = PhotoImage(file="gift.png")
+cloudUpImage = PhotoImage(file="cloud_up.png")  # Load the cloud image
+cloudDownImage = PhotoImage(file="cloud_down.png") 
 
 background_image = PhotoImage(file="background.png")
 canvas.create_image(0, 0, anchor="nw", image=background_image)
+
 '''
-Initialising and adding santa to canvas
+Initializing and adding Santa to canvas
 '''
 santaY = (canvasHeight // 2) - (santaSize // 2)
 santaX = 50
 santaVelocity = 0
 
-santa = canvas.create_image(santaX, santaY, anchor = 'nw', image = santaImage)
+santa = canvas.create_image(santaX, santaY, anchor='nw', image=santaImage)
 
 '''
-Lists of obstacles and gifts
+Lists of clouds, obstacles, and gifts
 '''
-cloud_colors = ["#ffffff", "#f5f5f5", "#ebebeb", "#e0e0e0", "#d6d6d6", "#ccf0ff", "#cceeff", "#e6f7ff"]
 clouds = []
 obstacles = []
 gifts = []
@@ -61,38 +60,47 @@ gifts = []
 Functions
 '''
 
+'''
+Clouds
+'''
 def create_clouds():
-    for _ in range(100):  # Number of cloud circles
-        x = rand(0, canvasWidth)
-        y = rand(canvasHeight - 100, canvasHeight)  # Place clouds on lower half
-        radius = rand(50, 100)  # Random radius for variety
-        color = cloud_colors[rand(0, len(cloud_colors) - 1)]
+    startX = 0
+    # 5 clouds on the top
+    for _ in range(4):  # Adjust the number to control the amount of clouds
+        x = startX
+        startX = startX + 267
+        y = rand(-40, -30)  # Top section
         
-        # Create an oval (circle) to represent a cloud part and add to the list
-        cloud = canvas.create_oval(x, y, x + radius, y + radius, fill=color, outline="")
+        cloud = canvas.create_image(x, y, anchor="nw", image=cloudUpImage)
         clouds.append(cloud)
 
-        y = canvasHeight - y - 100
-        cloud = canvas.create_oval(x, y, x + radius, y + radius, fill=color, outline="")
+    # 5 clouds on the bottom
+    startX = 0
+    for _ in range(4):  # Adjust the number to control the amount of clouds
+        x = startX
+        startX = startX + 267
+        y = rand(320, 330)  # Bottom section
+        
+        cloud = canvas.create_image(x, y, anchor="nw", image=cloudDownImage)
         clouds.append(cloud)
 
 def move_clouds():
     for cloud in clouds:
-        canvas.move(cloud, -2, 0)  # Move clouds left with speed 2
-        cloud_coords = canvas.coords(cloud)
+        canvas.move(cloud, -2, 0)  # Move clouds left at a slower speed than obstacles
+        cloud_coords = canvas.bbox(cloud)
 
-        # If the cloud is off-screen, reset its position to the right side
-        if cloud_coords[2] < 0:  # If the right edge is off the screen
-            x_offset = canvasWidth - cloud_coords[0]
-            canvas.move(cloud, x_offset, 0)
-
+        # If the cloud moves off the screen to the left, reset it to the right side
+        if cloud_coords[2] < 0:  # If the cloud is fully off the left edge
+            new_x = canvasWidth + rand(0, 100)  # Reset to the right with some random offset
+            new_y = cloud_coords[1]  # Keep the current y position
+            canvas.coords(cloud, new_x, new_y)  # Move the cloud to the right side at the same y position
 
 '''
-Santa
+Santa Physics
 '''
 def santa_physics():
     ''' 
-    Physics for santa's motion
+    Physics for Santa's motion
     '''
     global santaY, santaVelocity, lives, gameRunning  # We'll modify these global values
     
@@ -157,31 +165,22 @@ def stop_jump(event):
 Gifts
 '''
 def create_gift():
-    # Setting the gift on the right part of the screen at a random y
     x = canvasWidth
     y = rand(0, canvasHeight - giftSize)
-
-    # Creating the shape and adding it into the list
-    gift = canvas.create_image(x, y, anchor = "nw", image = giftImage)
+    gift = canvas.create_image(x, y, anchor="nw", image=giftImage)
     gifts.append(gift)
 
 def move_gifts():
     global santaCollision
     for gift in gifts:
         canvas.move(gift, -obstacleSpeed, 0)
-
-        # Check if Santa collides with any gift
         gift_coords = canvas.bbox(gift)
         santa_coords = canvas.bbox(santa)
-
-        # Collision detection
         if (santa_coords[0] < gift_coords[2] and santa_coords[2] > gift_coords[0] and
             santa_coords[1] < gift_coords[3] and santa_coords[3] > gift_coords[1]):
             canvas.delete(gift)
-            gifts.remove(gift)  # Remove collected gift
-
-        # Remove gift if it moves off the screen
-        elif gift_coords[2] < 0:  # If the right edge of the gift is off-screen
+            gifts.remove(gift)
+        elif gift_coords[2] < 0:
             canvas.delete(gift)
             gifts.remove(gift)
 
@@ -189,33 +188,23 @@ def move_gifts():
 Obstacles
 '''
 def create_obstacle():
-    # Setting the obstacle on the right part of the screen at a random y
     x = canvasWidth
     y = rand(0, canvasHeight - obstacleHeight)
-
-    # Creating the shape and adding it into the list
-    obstacle = canvas.create_image(x, y, anchor='nw', image = grinchImage)
+    obstacle = canvas.create_image(x, y, anchor='nw', image=grinchImage)
     obstacles.append(obstacle)
 
 def move_obstacles():
     global santaCollision
     for obstacle in obstacles:
         canvas.move(obstacle, -obstacleSpeed, 0)
-
-        # Check if Santa collides with any gift
         obstacle_coords = canvas.bbox(obstacle)
         santa_coords = canvas.bbox(santa)
-
-        # Collision detection
         if (santa_coords[0] < obstacle_coords[2] and santa_coords[2] > obstacle_coords[0] and
             santa_coords[1] < obstacle_coords[3] and santa_coords[3] > obstacle_coords[1]):
             canvas.delete(obstacle)
             obstacles.remove(obstacle) 
             santaCollision = True
-            
-
-        # Remove obstacle if it moves off the screen
-        elif obstacle_coords[2] < 0:  # If the right edge of the gift is off-screen
+        elif obstacle_coords[2] < 0:
             canvas.delete(obstacle)
             obstacles.remove(obstacle)
 
