@@ -34,7 +34,8 @@ window.title("Santa's Sleigh Journey")
 canvas = Canvas(window, width = canvasWidth, height = canvasHeight, bg = "blue")
 canvas.pack()
 
-grinchImage = PhotoImage(file="grinch.png")
+grinchImage = PhotoImage(file = "grinch.png")
+santaImage = PhotoImage(file = "santa.png")
 
 '''
 Initialising and adding santa to canvas
@@ -43,7 +44,7 @@ santaY = (canvasHeight // 2) - (santaSize // 2)
 santaX = 50
 santaVelocity = 0
 
-santa = canvas.create_rectangle(santaX, santaY, santaX + santaSize, santaY + santaSize, fill = "red")
+santa = canvas.create_image(santaX, santaY, anchor = 'nw', image = santaImage)
 
 '''
 Lists of obstacles and gifts
@@ -96,7 +97,7 @@ def santa_physics():
             gameRunning = False
             print("Game Over")  # Handle game over if needed
     # Moving Santa
-    canvas.coords(santa, santaX, santaY, santaX + santaSize, santaY + santaSize)
+    canvas.coords(santa, santaX, santaY)
 
 def reset_santa_position():
     global santaY, gameRunning, santaCollision
@@ -105,7 +106,7 @@ def reset_santa_position():
     targetY = canvasHeight // 2 - santaSize // 2
     if santaY > targetY:
         santaY -= 5  # Move up by 5 pixels each step
-        canvas.coords(santa, santaX, santaY, santaX + santaSize, santaY + santaSize)
+        canvas.coords(santa, santaX, santaY)
         window.after(20, reset_santa_position)  # Continue moving up every 20ms
     else:
         santaY = targetY  # Snap to the center
@@ -140,7 +141,7 @@ def move_gifts():
 
         # Check if Santa collides with any gift
         gift_coords = canvas.coords(gift)
-        santa_coords = canvas.coords(santa)
+        santa_coords = canvas.bbox(santa)
 
         # Collision detection
         if (santa_coords[0] < gift_coords[2] and santa_coords[2] > gift_coords[0] and
@@ -172,7 +173,7 @@ def move_obstacles():
 
         # Check if Santa collides with any gift
         obstacle_coords = canvas.bbox(obstacle)
-        santa_coords = canvas.coords(santa)
+        santa_coords = canvas.bbox(santa)
 
         # Collision detection
         if (santa_coords[0] < obstacle_coords[2] and santa_coords[2] > obstacle_coords[0] and
