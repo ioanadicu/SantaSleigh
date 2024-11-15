@@ -21,6 +21,9 @@ isJumping = False
 maxVelocity = 5
 lastGiftTime = time()
 lastObstacleTime = time()
+retrievingSpeed = -5
+lives = 3
+gameRunning = True
   
 '''  
 Initial setup
@@ -56,7 +59,7 @@ def santa_physics():
     ''' 
     Physics for santa's motion
     '''
-    global santaY, santaVelocity  # We'll modify these global values
+    global santaY, santaVelocity, lives, gameRunning  # We'll modify these global values
     
     # Elevate or apply gravity
     if isJumping:
@@ -78,11 +81,33 @@ def santa_physics():
         santaY = 0
         santaVelocity = 0
     elif santaY > canvasHeight - santaSize:
-        santaY = canvasHeight - santaSize
-        santaVelocity = 0  
+        santaY = canvasHeight - santaSize  # Snap to the bottom edge
+        santaVelocity = 0
+        lives -= 1  # Reduce a life when Santa hits the bottom
 
+        # Pause the game and reset Santa to the center
+        if lives > 0:
+            gameRunning = False
+            window.after(500, reset_santa_position)  # Pause briefly, then reset position
+        else:
+            gameRunning = False
+            print("Game Over")  # Handle game over if needed
     # Moving Santa
     canvas.coords(santa, santaX, santaY, santaX + santaSize, santaY + santaSize)
+
+def reset_santa_position():
+    global santaY, gameRunning
+
+    # Gradually move Santa back up to the center
+    targetY = canvasHeight // 2 - santaSize // 2
+    if santaY > targetY:
+        santaY -= 5  # Move up by 5 pixels each step
+        canvas.coords(santa, santaX, santaY, santaX + santaSize, santaY + santaSize)
+        window.after(20, reset_santa_position)  # Continue moving up every 20ms
+    else:
+        santaY = targetY  # Snap to the center
+        gameRunning = True
+        game_loop()  # Restart the game loop
 
 def santa_jump(event):
     global santaVelocity, isJumping
@@ -165,19 +190,19 @@ Main game loop
 '''
 def game_loop():
     global lastGiftTime, lastObstacleTime
+    if gameRunning:
+        santa_physics()
+        move_gifts()
+        move_obstacles()
 
-    santa_physics()
-    move_gifts()
-    move_obstacles()
-
-    currentTime = time()
-    if currentTime - lastGiftTime >= 3:
-        create_gift()
-        lastGiftTime = currentTime
-    if currentTime - lastObstacleTime >= 5:
-        create_obstacle()
-        lastObstacleTime = currentTime
-    window.after(20, game_loop)
+        currentTime = time()
+        if currentTime - lastGiftTime >= 3:
+            create_gift()
+            lastGiftTime = currentTime
+        if currentTime - lastObstacleTime >= 5:
+            create_obstacle()
+            lastObstacleTime = currentTime
+        window.after(20, game_loop)
 
 game_loop()
 window.mainloop()
