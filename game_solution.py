@@ -1,7 +1,7 @@
 '''
 Imports
 '''
-from tkinter import Tk, Canvas  # Basic Tkinter imports
+from tkinter import Tk, Canvas, PhotoImage  # Basic Tkinter imports
 from time import sleep, time    # For adding delays in animations
 from random import randint as rand  # For generating random numbers
 
@@ -12,7 +12,7 @@ canvasWidth = 800
 canvasHeight = 400
 santaSize = 40
 obstacleWidth = 30
-obstacleHeight = 100
+obstacleHeight = 53
 giftSize = 35
 gravity = 0.4
 jumpStrength = -0.4
@@ -33,6 +33,8 @@ window = Tk()
 window.title("Santa's Sleigh Journey")
 canvas = Canvas(window, width = canvasWidth, height = canvasHeight, bg = "blue")
 canvas.pack()
+
+grinchImage = PhotoImage(file="baloon.png")
 
 '''
 Initialising and adding santa to canvas
@@ -160,16 +162,16 @@ def create_obstacle():
     y = rand(0, canvasHeight - obstacleHeight)
 
     # Creating the shape and adding it into the list
-    obstacle = canvas.create_rectangle(x, y, x + obstacleWidth, y + obstacleHeight, fill = "purple")
+    obstacle = canvas.create_image(x, y, anchor='nw', image = grinchImage)
     obstacles.append(obstacle)
 
 def move_obstacles():
     global santaCollision
-    for obstacle in obstacles:
+    for obstacle in obstacles[:]:
         canvas.move(obstacle, -obstacleSpeed, 0)
 
         # Check if Santa collides with any gift
-        obstacle_coords = canvas.coords(obstacle)
+        obstacle_coords = canvas.bbox(obstacle)
         santa_coords = canvas.coords(santa)
 
         # Collision detection
