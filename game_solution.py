@@ -11,8 +11,8 @@ Defining constants
 canvasWidth = 800
 canvasHeight = 400
 santaSize = 40
-obstacleWidth = 30
-obstacleHeight = 53
+obstacleWidth = 40
+obstacleHeight = 40
 giftSize = 35
 gravity = 0.4
 jumpStrength = -0.4
@@ -34,7 +34,7 @@ window.title("Santa's Sleigh Journey")
 canvas = Canvas(window, width = canvasWidth, height = canvasHeight, bg = "blue")
 canvas.pack()
 
-grinchImage = PhotoImage(file="baloon.png")
+grinchImage = PhotoImage(file="grinch.png")
 
 '''
 Initialising and adding santa to canvas
