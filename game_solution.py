@@ -60,6 +60,7 @@ gifts = []
 '''
 Functions
 '''
+
 def create_clouds():
     for _ in range(100):  # Number of cloud circles
         x = rand(0, canvasWidth)
@@ -84,6 +85,7 @@ def move_clouds():
         if cloud_coords[2] < 0:  # If the right edge is off the screen
             x_offset = canvasWidth - cloud_coords[0]
             canvas.move(cloud, x_offset, 0)
+
 
 '''
 Santa
