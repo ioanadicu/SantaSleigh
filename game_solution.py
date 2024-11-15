@@ -31,12 +31,15 @@ Initial setup
 '''
 window = Tk()
 window.title("Santa's Sleigh Journey")
-canvas = Canvas(window, width = canvasWidth, height = canvasHeight, bg = "blue")
+canvas = Canvas(window, width = canvasWidth, height = canvasHeight, bg = "lightblue")
 canvas.pack()
 
 grinchImage = PhotoImage(file = "grinch.png")
 santaImage = PhotoImage(file = "santa.png")
+giftImage = PhotoImage(file = "gift.png")
 
+background_image = PhotoImage(file="background.png")
+canvas.create_image(0, 0, anchor="nw", image=background_image)
 '''
 Initialising and adding santa to canvas
 '''
@@ -49,12 +52,38 @@ santa = canvas.create_image(santaX, santaY, anchor = 'nw', image = santaImage)
 '''
 Lists of obstacles and gifts
 '''
+cloud_colors = ["#ffffff", "#f5f5f5", "#ebebeb", "#e0e0e0", "#d6d6d6", "#ccf0ff", "#cceeff", "#e6f7ff"]
+clouds = []
 obstacles = []
 gifts = []
 
 '''
 Functions
 '''
+def create_clouds():
+    for _ in range(100):  # Number of cloud circles
+        x = rand(0, canvasWidth)
+        y = rand(canvasHeight - 100, canvasHeight)  # Place clouds on lower half
+        radius = rand(50, 100)  # Random radius for variety
+        color = cloud_colors[rand(0, len(cloud_colors) - 1)]
+        
+        # Create an oval (circle) to represent a cloud part and add to the list
+        cloud = canvas.create_oval(x, y, x + radius, y + radius, fill=color, outline="")
+        clouds.append(cloud)
+
+        y = canvasHeight - y - 100
+        cloud = canvas.create_oval(x, y, x + radius, y + radius, fill=color, outline="")
+        clouds.append(cloud)
+
+def move_clouds():
+    for cloud in clouds:
+        canvas.move(cloud, -2, 0)  # Move clouds left with speed 2
+        cloud_coords = canvas.coords(cloud)
+
+        # If the cloud is off-screen, reset its position to the right side
+        if cloud_coords[2] < 0:  # If the right edge is off the screen
+            x_offset = canvasWidth - cloud_coords[0]
+            canvas.move(cloud, x_offset, 0)
 
 '''
 Santa
@@ -131,7 +160,7 @@ def create_gift():
     y = rand(0, canvasHeight - giftSize)
 
     # Creating the shape and adding it into the list
-    gift = canvas.create_rectangle(x, y, x + giftSize, y + giftSize)
+    gift = canvas.create_image(x, y, anchor = "nw", image = giftImage)
     gifts.append(gift)
 
 def move_gifts():
@@ -140,7 +169,7 @@ def move_gifts():
         canvas.move(gift, -obstacleSpeed, 0)
 
         # Check if Santa collides with any gift
-        gift_coords = canvas.coords(gift)
+        gift_coords = canvas.bbox(gift)
         santa_coords = canvas.bbox(santa)
 
         # Collision detection
@@ -168,7 +197,7 @@ def create_obstacle():
 
 def move_obstacles():
     global santaCollision
-    for obstacle in obstacles[:]:
+    for obstacle in obstacles:
         canvas.move(obstacle, -obstacleSpeed, 0)
 
         # Check if Santa collides with any gift
@@ -200,6 +229,7 @@ Main game loop
 def game_loop():
     global lastGiftTime, lastObstacleTime
     if gameRunning:
+        move_clouds()
         santa_physics()
         move_gifts()
         move_obstacles()
@@ -213,5 +243,6 @@ def game_loop():
             lastObstacleTime = currentTime
         window.after(20, game_loop)
 
+create_clouds()
 game_loop()
 window.mainloop()
