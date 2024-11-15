@@ -31,13 +31,13 @@ canvas = Canvas(window, width = canvasWidth, height = canvasHeight, bg = "lightb
 canvas.pack() 
 
 # Loading images
-grinchImage = PhotoImage(file="grinch.png")
-santaImage = PhotoImage(file="santa.png")
-giftImage = PhotoImage(file="gift.png")
-cloudUpImage = PhotoImage(file="cloud_up.png")  # Load the cloud image
-cloudDownImage = PhotoImage(file="cloud_down.png") 
+grinchImage = PhotoImage(file="Images/grinch.png")
+santaImage = PhotoImage(file="Images/santa.png")
+giftImage = PhotoImage(file="Images/gift.png")
+cloudUpImage = PhotoImage(file="Images/cloud_up.png") 
+cloudDownImage = PhotoImage(file="Images/cloud_down.png") 
 
-background_image = PhotoImage(file="background.png")
+background_image = PhotoImage(file="Images/background.png")
 canvas.create_image(0, 0, anchor="nw", image=background_image)
 
 '''
@@ -68,7 +68,7 @@ def create_clouds():
     # 5 clouds on the top
     for _ in range(4):  # Adjust the number to control the amount of clouds
         x = startX
-        startX = startX + 267
+        startX = startX + 270
         y = rand(-40, -30)  # Top section
         
         cloud = canvas.create_image(x, y, anchor="nw", image=cloudUpImage)
