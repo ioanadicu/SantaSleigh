@@ -161,6 +161,7 @@ def create_obstacle():
     obstacles.append(obstacle)
 
 def move_obstacles():
+    global santaY, santaVelocity, gameRunning
     for obstacle in obstacles:
         canvas.move(obstacle, -obstacleSpeed, 0)
 
@@ -172,7 +173,18 @@ def move_obstacles():
         if (santa_coords[0] < obstacle_coords[2] and santa_coords[2] > obstacle_coords[0] and
             santa_coords[1] < obstacle_coords[3] and santa_coords[3] > obstacle_coords[1]):
             canvas.delete(obstacle)
-            obstacles.remove(obstacle)  # Remove collected gift
+            obstacles.remove(obstacle) 
+            santaY = canvasHeight - santaSize  # Snap to the bottom edge
+            santaVelocity = 0
+            lives -= 1  # Reduce a life when Santa hits the bottom
+
+            # Pause the game and reset Santa to the center
+            if lives > 0:
+                gameRunning = False
+                window.after(500, reset_santa_position)  # Pause briefly, then reset position
+            else:
+                gameRunning = False
+                print("Game Over")  # Handle game over if needed
 
         # Remove obstacle if it moves off the screen
         elif obstacle_coords[2] < 0:  # If the right edge of the gift is off-screen
