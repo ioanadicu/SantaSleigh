@@ -166,7 +166,7 @@ Gifts
 '''
 def create_gift():
     x = canvasWidth
-    y = rand(0, canvasHeight - giftSize)
+    y = rand(120, canvasHeight - giftSize - 120)
     gift = canvas.create_image(x, y, anchor="nw", image=giftImage)
     gifts.append(gift)
 
@@ -189,7 +189,7 @@ Obstacles
 '''
 def create_obstacle():
     x = canvasWidth
-    y = rand(0, canvasHeight - obstacleHeight)
+    y = rand(120, canvasHeight - obstacleHeight - 120)
     obstacle = canvas.create_image(x, y, anchor='nw', image=grinchImage)
     obstacles.append(obstacle)
 
