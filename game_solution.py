@@ -24,6 +24,7 @@ lastObstacleTime = time()
 retrievingSpeed = -5
 lives = 3
 gameRunning = True
+santaCollision = False
   
 '''  
 Initial setup
@@ -80,7 +81,7 @@ def santa_physics():
     if santaY < 0:
         santaY = 0
         santaVelocity = 0
-    elif santaY > canvasHeight - santaSize:
+    elif santaY > canvasHeight - santaSize or santaCollision:
         santaY = canvasHeight - santaSize  # Snap to the bottom edge
         santaVelocity = 0
         lives -= 1  # Reduce a life when Santa hits the bottom
@@ -96,7 +97,7 @@ def santa_physics():
     canvas.coords(santa, santaX, santaY, santaX + santaSize, santaY + santaSize)
 
 def reset_santa_position():
-    global santaY, gameRunning
+    global santaY, gameRunning, santaCollision
 
     # Gradually move Santa back up to the center
     targetY = canvasHeight // 2 - santaSize // 2
@@ -107,6 +108,7 @@ def reset_santa_position():
     else:
         santaY = targetY  # Snap to the center
         gameRunning = True
+        santaCollision = False
         game_loop()  # Restart the game loop
 
 def santa_jump(event):
@@ -130,6 +132,7 @@ def create_gift():
     gifts.append(gift)
 
 def move_gifts():
+    global santaCollision
     for gift in gifts:
         canvas.move(gift, -obstacleSpeed, 0)
 
@@ -161,7 +164,7 @@ def create_obstacle():
     obstacles.append(obstacle)
 
 def move_obstacles():
-    global santaY, santaVelocity, gameRunning
+    global santaCollision
     for obstacle in obstacles:
         canvas.move(obstacle, -obstacleSpeed, 0)
 
@@ -174,17 +177,8 @@ def move_obstacles():
             santa_coords[1] < obstacle_coords[3] and santa_coords[3] > obstacle_coords[1]):
             canvas.delete(obstacle)
             obstacles.remove(obstacle) 
-            santaY = canvasHeight - santaSize  # Snap to the bottom edge
-            santaVelocity = 0
-            lives -= 1  # Reduce a life when Santa hits the bottom
-
-            # Pause the game and reset Santa to the center
-            if lives > 0:
-                gameRunning = False
-                window.after(500, reset_santa_position)  # Pause briefly, then reset position
-            else:
-                gameRunning = False
-                print("Game Over")  # Handle game over if needed
+            santaCollision = True
+            
 
         # Remove obstacle if it moves off the screen
         elif obstacle_coords[2] < 0:  # If the right edge of the gift is off-screen
