@@ -48,6 +48,7 @@ clouds = []
 obstacles = []
 gifts = []
 santa = None
+back_button = None
 
 '''
 Front Screen
@@ -98,6 +99,7 @@ def hide_front_screen():
         settings_button.destroy()
 
 def show_settings():
+    global back_button
     # Clear front screen
     hide_front_screen()
 
@@ -117,10 +119,17 @@ def show_settings():
         font=("Arial Bold", 14),
         bg="red",
         fg="white",
-        command=show_front_screen
+        command=hide_settings
     )
     back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2)
 
+def hide_settings():
+    """Hides the settings screen and Back button."""
+    global back_button
+    main_canvas.delete("all")
+    if back_button:
+        back_button.destroy()  # Remove the Back button
+    show_front_screen()
 '''
 Game Screen
 '''
