@@ -1,5 +1,5 @@
-from tkinter import Tk, Canvas, PhotoImage  # Basic Tkinter imports
-from time import sleep, time    # For adding delays in animations
+from tkinter import Tk, Canvas, PhotoImage, Button  # Basic Tkinter imports
+from time import time  # For timing control
 from random import randint as rand  # For generating random numbers
 
 '''
@@ -21,134 +21,212 @@ lastObstacleTime = time()
 lives = 3
 gameRunning = True
 santaCollision = False
-  
+
 '''  
 Initial setup
 '''
 window = Tk()
 window.title("Santa's Sleigh Journey")
-canvas = Canvas(window, width = canvasWidth, height = canvasHeight, bg = "lightblue")
-canvas.pack() 
+main_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
+main_canvas.pack()
 
 # Loading images
 grinchImage = PhotoImage(file="Images/grinch.png")
 santaImage = PhotoImage(file="Images/santa.png")
 giftImage = PhotoImage(file="Images/gift.png")
-cloudUpImage = PhotoImage(file="Images/cloud_up.png") 
-cloudDownImage = PhotoImage(file="Images/cloud_down.png") 
-
+cloudUpImage = PhotoImage(file="Images/cloud_up.png")
+cloudDownImage = PhotoImage(file="Images/cloud_down.png")
 background_image = PhotoImage(file="Images/background.png")
-canvas.create_image(0, 0, anchor="nw", image=background_image)
 
-'''
-Initializing and adding Santa to canvas
-'''
-santaY = (canvasHeight // 2) - (santaSize // 2)
-santaX = 50
-santaVelocity = 0
+# Game canvas (used after "Play" button is clicked)
+game_canvas = None
 
-santa = canvas.create_image(santaX, santaY, anchor='nw', image=santaImage)
-
-'''
-Lists of clouds, obstacles, and gifts
-'''
+# Global variables for buttons
+play_button = None
+settings_button = None
 clouds = []
 obstacles = []
 gifts = []
+santa = None
+back_button = None
 
 '''
-Functions
+Front Screen
 '''
+def show_front_screen():
+    global play_button, settings_button
+    # Display background image
+    main_canvas.create_image(0, 0, anchor="nw", image=background_image)
+
+    # Add title
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 4,
+        text="Santa's Sleigh Journey",
+        font=("Arial Bold", 24),
+        fill="white",
+    )
+
+    # Add "Play" button
+    play_button = Button(
+        window,
+        text="Play",
+        font=("Arial Bold", 14),
+        bg="green",
+        fg="white",
+        command=start_game
+    )
+    play_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 - 20)
+
+    # Add "Settings" button
+    settings_button = Button(
+        window,
+        text="Settings",
+        font=("Arial Bold", 14),
+        bg="blue",
+        fg="white",
+        command=show_settings
+    )
+    settings_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 40)
+
+def hide_front_screen():
+    """Hides the front screen elements."""
+    global play_button, settings_button
+    main_canvas.delete("all")
+    if play_button:
+        play_button.destroy()
+    if settings_button:
+        settings_button.destroy()
+
+def show_settings():
+    global back_button
+    # Clear front screen
+    hide_front_screen()
+
+    # Add settings placeholder text
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 4,
+        text="Settings (Coming Soon)",
+        font=("Arial Bold", 24),
+        fill="white",
+    )
+
+    # Add "Back" button to return to the front screen
+    back_button = Button(
+        window,
+        text="Back",
+        font=("Arial Bold", 14),
+        bg="red",
+        fg="white",
+        command=hide_settings
+    )
+    back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2)
+
+def hide_settings():
+    """Hides the settings screen and Back button."""
+    global back_button
+    main_canvas.delete("all")
+    if back_button:
+        back_button.destroy()  # Remove the Back button
+    show_front_screen()
+'''
+Game Screen
+'''
+def start_game():
+    global santa, santaY, santaVelocity, game_canvas
+    # Hide the main canvas and start the game canvas
+    hide_front_screen()
+    main_canvas.pack_forget()
+
+    # Initialize game canvas
+    game_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
+    game_canvas.pack()
+
+    # Load the game background
+    game_canvas.create_image(0, 0, anchor="nw", image=background_image)
+
+    # Initialize Santa
+    santaY = (canvasHeight // 2) - (santaSize // 2)
+    santaVelocity = 0
+    santaX = 50
+    santa = game_canvas.create_image(santaX, santaY, anchor='nw', image=santaImage)
+
+    # Initialize game elements
+    create_clouds()
+
+    # Start the game loop
+    game_loop()
 
 '''
 Clouds
 '''
 def create_clouds():
+    global clouds
+    clouds.clear()  # Clear existing clouds if restarting
     startX = 0
-    # 5 clouds on the top
-    for _ in range(4):  # Adjust the number to control the amount of clouds
+    for _ in range(4):
         x = startX
-        startX = startX + 270
+        startX += 270
         y = rand(-40, -30)  # Top section
-        
-        cloud = canvas.create_image(x, y, anchor="nw", image=cloudUpImage)
+        cloud = game_canvas.create_image(x, y, anchor="nw", image=cloudUpImage)
         clouds.append(cloud)
-
-    # 5 clouds on the bottom
     startX = 0
-    for _ in range(4):  # Adjust the number to control the amount of clouds
+    for _ in range(4):
         x = startX
-        startX = startX + 267
+        startX += 267
         y = rand(320, 330)  # Bottom section
-        
-        cloud = canvas.create_image(x, y, anchor="nw", image=cloudDownImage)
+        cloud = game_canvas.create_image(x, y, anchor="nw", image=cloudDownImage)
         clouds.append(cloud)
 
 def move_clouds():
     for cloud in clouds:
-        canvas.move(cloud, -2, 0)  # Move clouds left at a slower speed than obstacles
-        cloud_coords = canvas.bbox(cloud)
-
-        # If the cloud moves off the screen to the left, reset it to the right side
-        if cloud_coords[2] < 0:  # If the cloud is fully off the left edge
-            new_x = canvasWidth + rand(0, 100)  # Reset to the right with some random offset
-            new_y = cloud_coords[1]  # Keep the current y position
-            canvas.coords(cloud, new_x, new_y)  # Move the cloud to the right side at the same y position
+        game_canvas.move(cloud, -2, 0)
+        cloud_coords = game_canvas.bbox(cloud)
+        if cloud_coords[2] < 0:
+            new_x = canvasWidth + rand(0, 100)
+            new_y = cloud_coords[1]
+            game_canvas.coords(cloud, new_x, new_y)
 
 '''
 Santa Physics
 '''
 def santa_physics():
-    ''' 
-    Physics for Santa's motion
-    '''
-    global santaY, santaVelocity, lives, gameRunning  # We'll modify these global values
-    
-    # Elevate or apply gravity
+    global santaY, santaVelocity, lives, gameRunning
     if isJumping:
         santaVelocity += jumpStrength
     else:
         santaVelocity += gravity
 
-    # Limiting maximum speed for better control
-    if santaVelocity > maxVelocity:
-        santaVelocity = maxVelocity 
-    elif santaVelocity < -maxVelocity:
-        santaVelocity = -maxVelocity  
-
-    # Update Santa's y coordinate
+    santaVelocity = max(-maxVelocity, min(santaVelocity, maxVelocity))
     santaY += santaVelocity
 
-    # Ensure Santa is within the canvas bound
     if santaY < 0:
         santaY = 0
         santaVelocity = 0
     elif santaY > canvasHeight - santaSize or santaCollision:
-        santaY = canvasHeight - santaSize  # Snap to the bottom edge
+        santaY = canvasHeight - santaSize
         santaVelocity = 0
-        lives -= 1  # Reduce a life when Santa hits the bottom
-
-        # Pause the game and reset Santa to the center
+        lives -= 1
         if lives > 0:
             gameRunning = False
-            window.after(500, reset_santa_position)  # Pause briefly, then reset position
+            window.after(500, reset_santa_position)  # Pause briefly and reset position
         else:
+            print("Game Over")
             gameRunning = False
-            print("Game Over")  # Handle game over if needed
-    # Moving Santa
-    canvas.coords(santa, santaX, santaY)
+
+    game_canvas.coords(santa, 50, santaY)
 
 def reset_santa_position():
+    """Gradually move Santa back up to the center after collision."""
     global santaY, gameRunning, santaCollision
-
-    # Gradually move Santa back up to the center
     targetY = canvasHeight // 2 - santaSize // 2
     if santaY > targetY:
-        santaY -= 5  # Move up by 5 pixels each step
-        canvas.coords(santa, santaX, santaY)
-        window.after(20, reset_santa_position)  # Continue moving up every 20ms
+        santaY -= 5  # Move up by 5 pixels per step
+        game_canvas.coords(santa, 50, santaY)
+        window.after(20, reset_santa_position)  # Continue adjusting position
     else:
-        santaY = targetY  # Snap to the center
+        santaY = targetY
         gameRunning = True
         santaCollision = False
         game_loop()  # Restart the game loop
@@ -160,28 +238,26 @@ def santa_jump(event):
 def stop_jump(event):
     global santaVelocity, isJumping
     isJumping = False
-
 '''
 Gifts
 '''
 def create_gift():
     x = canvasWidth
     y = rand(120, canvasHeight - giftSize - 120)
-    gift = canvas.create_image(x, y, anchor="nw", image=giftImage)
+    gift = game_canvas.create_image(x, y, anchor="nw", image=giftImage)
     gifts.append(gift)
 
 def move_gifts():
-    global santaCollision
     for gift in gifts:
-        canvas.move(gift, -obstacleSpeed, 0)
-        gift_coords = canvas.bbox(gift)
-        santa_coords = canvas.bbox(santa)
+        game_canvas.move(gift, -obstacleSpeed, 0)
+        gift_coords = game_canvas.bbox(gift)
+        santa_coords = game_canvas.bbox(santa)
         if (santa_coords[0] < gift_coords[2] and santa_coords[2] > gift_coords[0] and
             santa_coords[1] < gift_coords[3] and santa_coords[3] > gift_coords[1]):
-            canvas.delete(gift)
+            game_canvas.delete(gift)
             gifts.remove(gift)
         elif gift_coords[2] < 0:
-            canvas.delete(gift)
+            game_canvas.delete(gift)
             gifts.remove(gift)
 
 '''
@@ -190,22 +266,22 @@ Obstacles
 def create_obstacle():
     x = canvasWidth
     y = rand(120, canvasHeight - obstacleHeight - 120)
-    obstacle = canvas.create_image(x, y, anchor='nw', image=grinchImage)
+    obstacle = game_canvas.create_image(x, y, anchor='nw', image=grinchImage)
     obstacles.append(obstacle)
 
 def move_obstacles():
     global santaCollision
     for obstacle in obstacles:
-        canvas.move(obstacle, -obstacleSpeed, 0)
-        obstacle_coords = canvas.bbox(obstacle)
-        santa_coords = canvas.bbox(santa)
+        game_canvas.move(obstacle, -obstacleSpeed, 0)
+        obstacle_coords = game_canvas.bbox(obstacle)
+        santa_coords = game_canvas.bbox(santa)
         if (santa_coords[0] < obstacle_coords[2] and santa_coords[2] > obstacle_coords[0] and
             santa_coords[1] < obstacle_coords[3] and santa_coords[3] > obstacle_coords[1]):
-            canvas.delete(obstacle)
+            game_canvas.delete(obstacle)
             obstacles.remove(obstacle) 
             santaCollision = True
         elif obstacle_coords[2] < 0:
-            canvas.delete(obstacle)
+            game_canvas.delete(obstacle)
             obstacles.remove(obstacle)
 
 '''
@@ -234,6 +310,5 @@ def game_loop():
             lastObstacleTime = currentTime
         window.after(20, game_loop)
 
-create_clouds()
-game_loop()
+show_front_screen()
 window.mainloop()
