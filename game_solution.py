@@ -22,12 +22,12 @@ score = 0
 gameRunning = True
 santaCollision = False
 lastScoreTime = time()
+difficulty_increment_time = time()
 heartSize = 20
 paused = False
 use_space_bar = True  # Default jump control setting
 
 # Load settings and leaderboard data from JSON file
-
 try:
     if os.stat("game_data.json").st_size == 0:  # Check if file is empty
         raise ValueError("File is empty")
@@ -39,7 +39,6 @@ except (FileNotFoundError, ValueError, json.JSONDecodeError):
     # Create default data if file is not found, empty, or contains invalid JSON
     leaderboard_data = []
     use_space_bar = True
-
 
 data_to_save = {}
 
@@ -118,6 +117,7 @@ def show_settings():
 
 def hide_settings():
     global back_button, jump_option_button
+    save_progress()
     main_canvas.pack_forget()
     if back_button:
         back_button.destroy()
@@ -382,7 +382,6 @@ def move_obstacles():
                 game_canvas.delete(obstacle)
                 obstacles.remove(obstacle)
 
-
 def show_game_over_screen():
     global back_button, view_leaderboard_button, game_canvas
     game_canvas.delete("all")
@@ -443,7 +442,7 @@ def save_progress():
         json.dump(data_to_save, file)
 
 def game_loop():
-    global lastGiftTime, lastObstacleTime, lastScoreTime, score, gameRunning
+    global lastGiftTime, lastObstacleTime, lastScoreTime, score, gameRunning, obstacleSpeed, difficulty_increment_time
     if gameRunning:
         move_clouds()
         santa_physics()
@@ -462,7 +461,9 @@ def game_loop():
         if currentTime - lastObstacleTime >= 5:
             create_obstacle()
             lastObstacleTime = currentTime
-
+        if currentTime - difficulty_increment_time >= 5:
+            obstacleSpeed += 1
+            difficulty_increment_time = currentTime
         window.after(20, game_loop)
 
 
