@@ -19,8 +19,11 @@ maxVelocity = 5
 lastGiftTime = time()
 lastObstacleTime = time()
 lives = 3
+score = 0
 gameRunning = True
 santaCollision = False
+lastScoreTime = time()
+
 
 '''  
 Initial setup
@@ -31,6 +34,8 @@ main_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightbl
 main_canvas.pack()
 
 # Loading images
+heartImage = PhotoImage(file="Images/heart.png")
+lostHeartImage = PhotoImage(file="Images/empty_heart.png")
 grinchImage = PhotoImage(file="Images/grinch.png")
 santaImage = PhotoImage(file="Images/santa.png")
 giftImage = PhotoImage(file="Images/gift.png")
