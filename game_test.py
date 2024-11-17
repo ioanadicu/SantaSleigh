@@ -1,5 +1,4 @@
-# Import necessary modules
-from tkinter import Tk, Canvas, PhotoImage, Button, Entry, Label
+from tkinter import Tk, Canvas, PhotoImage, Button  # Basic Tkinter imports
 from time import time  # For timing control
 from random import randint as rand  # For generating random numbers
 
@@ -19,22 +18,18 @@ isJumping = False
 maxVelocity = 5
 lastGiftTime = time()
 lastObstacleTime = time()
-lives = 3
+lives = 3  # Reset lives to 3 at the start of the game
 score = 0
 gameRunning = True
 santaCollision = False
 lastScoreTime = time()
 heartSize = 20
-player_name = ""
-leaderboard_data = []
 
 '''  
 Initial setup
 '''
 window = Tk()
 window.title("Santa's Sleigh Journey")
-#main_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
-#main_canvas.pack()
 
 # Loading images
 heartImage = PhotoImage(file="Images/heart.png")
@@ -48,11 +43,11 @@ background_image = PhotoImage(file="Images/background.png")
 
 # Game canvas (used after "Play" button is clicked)
 game_canvas = None
-main_canvas = None
 
 # Global variables for buttons
 play_button = None
 settings_button = None
+view_leaderboard_button = None
 clouds = []
 obstacles = []
 gifts = []
@@ -60,16 +55,18 @@ hearts = []
 santa = None
 back_button = None
 
+leaderboard_data = []
+
 '''
 Front Screen
 '''
 def show_front_screen():
-    global play_button, settings_button, player_entry, main_canvas
-    
-    # Reinitialize main_canvas
+    global play_button, settings_button, main_canvas
 
+    # Create main canvas
     main_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
     main_canvas.pack()
+
     # Display background image
     main_canvas.create_image(0, 0, anchor="nw", image=background_image)
 
@@ -82,12 +79,6 @@ def show_front_screen():
         fill="white",
     )
 
-    # Add name entry
-    name_label = Label(window, text="Enter Your Name:", font=("Arial Bold", 12))
-    name_label.place(x=canvasWidth // 2 - 80, y=canvasHeight // 2 - 50)
-    player_entry = Entry(window, font=("Arial", 12))
-    player_entry.place(x=canvasWidth // 2 - 80, y=canvasHeight // 2 - 20)
-
     # Add "Play" button
     play_button = Button(
         window,
@@ -97,7 +88,7 @@ def show_front_screen():
         fg="white",
         command=start_game
     )
-    play_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 10)
+    play_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 - 20)
 
     # Add "Settings" button
     settings_button = Button(
@@ -110,11 +101,10 @@ def show_front_screen():
     )
     settings_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 40)
 
-
 def hide_front_screen():
     """Hides the front screen elements."""
-    global play_button, settings_button
-    main_canvas.delete("all")
+    global play_button, settings_button, main_canvas
+    main_canvas.pack_forget()
     if play_button:
         play_button.destroy()
     if settings_button:
@@ -125,7 +115,8 @@ def show_settings():
     # Clear front screen
     hide_front_screen()
 
-    # Add settings placeholder text
+    # Create settings canvas
+    main_canvas.pack()
     main_canvas.create_text(
         canvasWidth // 2,
         canvasHeight // 4,
@@ -148,176 +139,30 @@ def show_settings():
 def hide_settings():
     """Hides the settings screen and Back button."""
     global back_button
-    main_canvas.delete("all")
+    main_canvas.pack_forget()
     if back_button:
         back_button.destroy()  # Remove the Back button
     show_front_screen()
 
 '''
-Game Over Screen
-'''
-def show_game_over_screen():
-    global back_to_front_button, view_leaderboard_button, leaderboard_data, player_name, score
-    game_canvas.pack_forget()
-
-    # Save the player's score to the leaderboard
-    if player_name and score > 0:
-        leaderboard_data.append((player_name, score))
-        leaderboard_data.sort(key=lambda x: x[1], reverse=True)  # Sort by score in descending order
-        leaderboard_data = leaderboard_data[:10]  # Keep only the top 10 entries
-
-    # Debugging: Print the leaderboard data
-    print("Updated Leaderboard:", leaderboard_data)
-
-    # Create a new canvas for the "Game Over" screen
-    game_over_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="black")
-    game_over_canvas.pack()
-
-
-    # Display "Game Over" text and score
-    game_over_canvas.create_text(
-        canvasWidth // 2,
-        canvasHeight // 4,
-        text="Oh No! You Died!",
-        font=("Arial Bold", 28),
-        fill="red"
-    )
-    game_over_canvas.create_text(
-        canvasWidth // 2,
-        canvasHeight // 2 - 20,
-        text=f"Your Score: {score}",
-        font=("Arial Bold", 20),
-        fill="white"
-    )
-
-    # Add button to return to the main page
-    back_to_front_button = Button(
-        window,
-        text="Main Menu",
-        font=("Arial Bold", 14),
-        bg="green",
-        fg="white",
-        command=lambda: back_to_main_menu(game_over_canvas)
-    )
-    back_to_front_button.place(x=canvasWidth // 2 - 80, y=canvasHeight // 2 + 20)
-
-    # Add button to view the leaderboard
-    view_leaderboard_button = Button(
-        window,
-        text="View Leaderboard",
-        font=("Arial Bold", 14),
-        bg="blue",
-        fg="white",
-        command=lambda: show_leaderboard(game_over_canvas)
-    )
-    view_leaderboard_button.place(x=canvasWidth // 2 - 90, y=canvasHeight // 2 + 60)
-
-def back_to_main_menu(game_over_canvas):
-    """Transition back to the main menu from the Game Over screen."""
-    global back_to_front_button, view_leaderboard_button
-
-    # Clear the game over canvas
-    game_over_canvas.pack_forget()
-
-    # Destroy any leftover buttons
-    if back_to_front_button:
-        back_to_front_button.destroy()
-    if view_leaderboard_button:
-        view_leaderboard_button.destroy()
-
-    # Show the front screen
-    show_front_screen()
-
-
-'''
-Leaderboard Screen
-'''
-def show_leaderboard(game_over_canvas):
-    """Display the leaderboard with top scores."""
-    global back_to_game_over_button
-    game_over_canvas.pack_forget()
-
-    # Create a new canvas for the leaderboard screen
-    leaderboard_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="black")
-    leaderboard_canvas.pack()
-
-    # Display leaderboard title
-    leaderboard_canvas.create_text(
-        canvasWidth // 2,
-        canvasHeight // 8,
-        text="Leaderboard",
-        font=("Arial Bold", 28),
-        fill="gold"
-    )
-
-    # Display the top 10 scores
-    for i, (name, score) in enumerate(leaderboard_data):
-        leaderboard_canvas.create_text(
-            canvasWidth // 4,
-            canvasHeight // 4 + i * 30,
-            text=f"{i + 1}. {name}",
-            font=("Arial", 16),
-            fill="white"
-        )
-        leaderboard_canvas.create_text(
-            3 * canvasWidth // 4,
-            canvasHeight // 4 + i * 30,
-            text=f"{score}",
-            font=("Arial", 16),
-            fill="white"
-        )
-
-    # Display placeholders for empty leaderboard spots
-    for i in range(len(leaderboard_data), 10):
-        leaderboard_canvas.create_text(
-            canvasWidth // 4,
-            canvasHeight // 4 + i * 30,
-            text=f"{i + 1}. --",
-            font=("Arial", 16),
-            fill="gray"
-        )
-        leaderboard_canvas.create_text(
-            3 * canvasWidth // 4,
-            canvasHeight // 4 + i * 30,
-            text="--",
-            font=("Arial", 16),
-            fill="gray"
-        )
-
-    # Add a button to return to the Game Over screen
-    back_to_game_over_button = Button(
-        window,
-        text="Back",
-        font=("Arial Bold", 14),
-        bg="red",
-        fg="white",
-        command=lambda: back_to_game_over(leaderboard_canvas)
-    )
-    back_to_game_over_button.place(x=canvasWidth // 2 - 50, y=canvasHeight - 50)
-
-def back_to_game_over(leaderboard_canvas):
-    """Transition back to the Game Over screen from the leaderboard."""
-    leaderboard_canvas.pack_forget()
-    back_to_game_over_button.destroy()
-    show_game_over_screen()
-
-'''
-Updating Lives and Game Over Transition
+Game Screen
 '''
 def start_game():
-    global santa, santaY, santaVelocity, game_canvas, player_name
-
-    # Retrieve the player's name from the entry box
-    player_name = player_entry.get().strip() or "Player"
-    player_entry.destroy()  # Remove the name entry box
-    play_button.destroy()  # Remove the Play button
-    settings_button.destroy()  # Remove the Settings button
-
+    global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts
+    lives = 3  # Reset lives to 3 at the start of the game
     # Hide the main canvas and start the game canvas
     hide_front_screen()
-    main_canvas.pack_forget()
+    
+    # Reset game variables
+    lives = 3
+    score = 0
+    gameRunning = True
+    clouds = []
+    obstacles = []
+    gifts = []
+    hearts = []
 
-    # Initialize game canvas
+    # Create game canvas
     game_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
     game_canvas.pack()
 
@@ -334,7 +179,6 @@ def start_game():
     create_clouds()
     create_hearts()
     create_score_display()
-
     # Start the game loop
     game_loop()
 
@@ -431,9 +275,9 @@ def santa_physics():
             gameRunning = False
             window.after(500, reset_santa_position)  # Pause briefly and reset position
         else:
-            print("Game Over")  # Debug message
+            update_leaderboard()  # Update leaderboard data
             show_game_over_screen()
-            gameRunning = False  # Stop further game actions
+            gameRunning = False
 
     game_canvas.coords(santa, 50, santaY)
 
@@ -514,11 +358,143 @@ window.bind("<KeyPress-space>", santa_jump)
 window.bind("<KeyRelease-space>", stop_jump)
 
 '''
-Main Game Loop with Game Over Handling
+Game Over Screen
+'''
+def show_game_over_screen():
+    global back_button, view_leaderboard_button, game_canvas
+    # Clear game screen
+    game_canvas.delete("all")
+    game_canvas.configure(bg="black")
+
+    # Display "Game Over" text
+    game_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 4,
+        text="Game Over",
+        font=("Arial Bold", 28),
+        fill="red"
+    )
+    game_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2,
+        text=f"Your Score: {score}",
+        font=("Arial Bold", 20),
+        fill="white"
+    )
+
+    # Add "Back to Main Menu" button
+    back_button = Button(
+        window,
+        text="Main Menu",
+        font=("Arial Bold", 14),
+        bg="green",
+        fg="white",
+        command=back_to_main_menu
+    )
+    back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 40)
+
+    # Add "View Leaderboard" button
+    view_leaderboard_button = Button(
+        window,
+        text="View Leaderboard",
+        font=("Arial Bold", 14),
+        bg="orange",
+        fg="white",
+        command=show_leaderboard
+    )
+    view_leaderboard_button.place(x=canvasWidth // 2 - 70, y=canvasHeight // 2 + 80)
+
+def update_leaderboard():
+    global leaderboard_data
+    if score > 0:
+        leaderboard_data.append(("Player", score))
+        leaderboard_data.sort(key=lambda x: x[1], reverse=True)
+        leaderboard_data = leaderboard_data[:10]
+
+def back_to_main_menu():
+    global back_button, view_leaderboard_button, game_canvas
+    game_canvas.pack_forget()
+    if back_button:
+        back_button.destroy()
+    if view_leaderboard_button:
+        view_leaderboard_button.destroy()
+    show_front_screen()
+
+'''
+Leaderboard Screen
+'''
+def show_leaderboard():
+    global back_button, game_canvas, view_leaderboard_button
+
+    # Clear canvas
+    game_canvas.delete("all")
+    game_canvas.configure(bg="black")
+
+    # Display leaderboard title
+    game_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 8,
+        text="Leaderboard",
+        font=("Arial Bold", 28),
+        fill="gold"
+    )
+
+    # Display top scores
+    for i in range(10):
+        if i < len(leaderboard_data):
+            name, score = leaderboard_data[i]
+            game_canvas.create_text(
+                canvasWidth // 4,
+                canvasHeight // 4 + i * 30,
+                text=f"{i + 1}. {name}",
+                font=("Arial", 16),
+                fill="white"
+            )
+            game_canvas.create_text(
+                3 * canvasWidth // 4,
+                canvasHeight // 4 + i * 30,
+                text=f"{score}",
+                font=("Arial", 16),
+                fill="white"
+            )
+        else:
+            game_canvas.create_text(
+                canvasWidth // 4,
+                canvasHeight // 4 + i * 30,
+                text=f"{i + 1}. --",
+                font=("Arial", 16),
+                fill="gray"
+            )
+            game_canvas.create_text(
+                3 * canvasWidth // 4,
+                canvasHeight // 4 + i * 30,
+                text="--",
+                font=("Arial", 16),
+                fill="gray"
+            )
+
+    # Remove old buttons from game over screen
+    if view_leaderboard_button:
+        view_leaderboard_button.destroy()
+    if back_button:
+        back_button.destroy()
+
+    # Add "Back" button
+    back_button = Button(
+        window,
+        text="Back",
+        font=("Arial Bold", 14),
+        bg="red",
+        fg="white",
+        command=show_game_over_screen
+    )
+    back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight - 50)
+
+'''
+Main game loop
 '''
 def game_loop():
-    """Main game loop."""
-    global lastGiftTime, lastObstacleTime, lastScoreTime, score, gameRunning
+    global lastGiftTime, lastObstacleTime, lastScoreTime, score
     if gameRunning:
         move_clouds()
         santa_physics()
@@ -526,28 +502,18 @@ def game_loop():
         move_obstacles()
 
         currentTime = time()
-
-        # Increment score every second
+        
         if currentTime - lastScoreTime >= 1:
             score += 10
             lastScoreTime = currentTime
             update_score_display()
-
-        # Spawn gifts and obstacles at intervals
         if currentTime - lastGiftTime >= 3:
             create_gift()
             lastGiftTime = currentTime
         if currentTime - lastObstacleTime >= 5:
             create_obstacle()
             lastObstacleTime = currentTime
-
-        # Continue the loop
         window.after(20, game_loop)
-
-'''
-Input Player Name
-'''
-player_name = None
 
 show_front_screen()
 window.mainloop()

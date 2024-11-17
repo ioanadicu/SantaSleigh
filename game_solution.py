@@ -18,7 +18,7 @@ isJumping = False
 maxVelocity = 5
 lastGiftTime = time()
 lastObstacleTime = time()
-lives = 3
+lives = 3  # Reset lives to 3 at the start of the game
 score = 0
 gameRunning = True
 santaCollision = False
@@ -149,6 +149,7 @@ Game Screen
 '''
 def start_game():
     global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts
+    lives = 3  # Reset lives to 3 at the start of the game
     # Hide the main canvas and start the game canvas
     hide_front_screen()
     
