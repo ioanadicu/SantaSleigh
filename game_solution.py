@@ -23,6 +23,7 @@ score = 0
 gameRunning = True
 santaCollision = False
 lastScoreTime = time()
+heartSize = 20
 
 
 '''  
@@ -52,6 +53,7 @@ settings_button = None
 clouds = []
 obstacles = []
 gifts = []
+hearts = []
 santa = None
 back_button = None
 
@@ -135,6 +137,7 @@ def hide_settings():
     if back_button:
         back_button.destroy()  # Remove the Back button
     show_front_screen()
+
 '''
 Game Screen
 '''
@@ -159,9 +162,47 @@ def start_game():
 
     # Initialize game elements
     create_clouds()
-
+    create_hearts()
+    create_score_display()
     # Start the game loop
     game_loop()
+'''
+Hearts
+'''
+def create_hearts():
+    """Display three hearts at the top-right corner of the screen."""
+    global hearts
+    x = canvasWidth - (heartSize + 5) * 3  # Positioning hearts
+    y = 10  # Top margin
+    hearts.clear()
+    for i in range(3):
+        heart = game_canvas.create_image(x + i * (heartSize + 5), y, anchor="nw", image=heartImage)
+        hearts.append(heart)
+
+def update_hearts():
+    """Update the hearts display based on the number of lives."""
+    global hearts
+    for i in range(3):
+        if i < lives:
+            game_canvas.itemconfig(hearts[i], image=heartImage)  # Full heart
+        else:
+            game_canvas.itemconfig(hearts[i], image=lostHeartImage)  # Empty heart
+
+'''
+Score
+'''
+score_label = None
+
+def create_score_display():
+    """Create and initialize the score display."""
+    global score_label
+    score_label = game_canvas.create_text(
+        10, 10, anchor="nw", text="Score: 0", font=("Arial Bold", 16), fill="white"
+    )
+
+def update_score_display():
+    """Update the score display."""
+    game_canvas.itemconfig(score_label, text=f"Score: {score}")
 
 '''
 Clouds
@@ -213,6 +254,7 @@ def santa_physics():
         santaY = canvasHeight - santaSize
         santaVelocity = 0
         lives -= 1
+        update_hearts()
         if lives > 0:
             gameRunning = False
             window.after(500, reset_santa_position)  # Pause briefly and reset position
@@ -253,6 +295,7 @@ def create_gift():
     gifts.append(gift)
 
 def move_gifts():
+    global score
     for gift in gifts:
         game_canvas.move(gift, -obstacleSpeed, 0)
         gift_coords = game_canvas.bbox(gift)
@@ -261,6 +304,8 @@ def move_gifts():
             santa_coords[1] < gift_coords[3] and santa_coords[3] > gift_coords[1]):
             game_canvas.delete(gift)
             gifts.remove(gift)
+            score += 10
+            update_score_display()
         elif gift_coords[2] < 0:
             game_canvas.delete(gift)
             gifts.remove(gift)
@@ -299,7 +344,7 @@ window.bind("<KeyRelease-space>", stop_jump)
 Main game loop
 '''
 def game_loop():
-    global lastGiftTime, lastObstacleTime
+    global lastGiftTime, lastObstacleTime, lastScoreTime, score
     if gameRunning:
         move_clouds()
         santa_physics()
@@ -307,6 +352,11 @@ def game_loop():
         move_obstacles()
 
         currentTime = time()
+        
+        if currentTime - lastScoreTime >= 1:
+            score += 10
+            lastScoreTime = currentTime
+            update_score_display()
         if currentTime - lastGiftTime >= 3:
             create_gift()
             lastGiftTime = currentTime
