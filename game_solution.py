@@ -1,4 +1,4 @@
-from tkinter import Tk, Canvas, PhotoImage, Button  # Basic Tkinter imports
+from tkinter import Tk, Canvas, PhotoImage, Button, Entry, Label  # Basic Tkinter imports
 from time import time  # For timing control
 from random import randint as rand  # For generating random numbers
 
@@ -48,6 +48,7 @@ game_canvas = None
 play_button = None
 settings_button = None
 view_leaderboard_button = None
+player_entry = None
 clouds = []
 obstacles = []
 gifts = []
@@ -56,12 +57,13 @@ santa = None
 back_button = None
 
 leaderboard_data = []
+player_name = ""
 
 '''
 Front Screen
 '''
 def show_front_screen():
-    global play_button, settings_button, main_canvas
+    global play_button, settings_button, main_canvas, player_entry
 
     # Create main canvas
     main_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
@@ -79,6 +81,17 @@ def show_front_screen():
         fill="white",
     )
 
+    # Add name entry
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2 - 60,
+        text="Enter Your Name:",
+        font=("Arial Bold", 14),
+        fill="white"
+    )
+    player_entry = Entry(window, font=("Arial", 14))
+    player_entry.place(x=canvasWidth // 2 - 80, y=canvasHeight // 2 - 30)
+
     # Add "Play" button
     play_button = Button(
         window,
@@ -88,7 +101,7 @@ def show_front_screen():
         fg="white",
         command=start_game
     )
-    play_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 - 20)
+    play_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 10)
 
     # Add "Settings" button
     settings_button = Button(
@@ -103,12 +116,16 @@ def show_front_screen():
 
 def hide_front_screen():
     """Hides the front screen elements."""
-    global play_button, settings_button, main_canvas
-    main_canvas.pack_forget()
+    global play_button, settings_button, main_canvas, player_entry
+    if main_canvas:
+        main_canvas.pack_forget()
+        main_canvas.delete("all")  # Clear the canvas
     if play_button:
         play_button.destroy()
     if settings_button:
         settings_button.destroy()
+    if player_entry:
+        player_entry.destroy()
 
 def show_settings():
     global back_button
@@ -117,6 +134,7 @@ def show_settings():
 
     # Create settings canvas
     main_canvas.pack()
+    main_canvas.create_image(0, 0, anchor="nw", image=background_image)
     main_canvas.create_text(
         canvasWidth // 2,
         canvasHeight // 4,
@@ -148,8 +166,10 @@ def hide_settings():
 Game Screen
 '''
 def start_game():
-    global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts
-    lives = 3  # Reset lives to 3 at the start of the game
+    global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts, player_name
+    # Get player name before hiding front screen
+    player_name = player_entry.get().strip() or "Player"
+    
     # Hide the main canvas and start the game canvas
     hide_front_screen()
     
@@ -405,15 +425,16 @@ def show_game_over_screen():
     view_leaderboard_button.place(x=canvasWidth // 2 - 70, y=canvasHeight // 2 + 80)
 
 def update_leaderboard():
-    global leaderboard_data
+    global leaderboard_data, player_name
     if score > 0:
-        leaderboard_data.append(("Player", score))
+        leaderboard_data.append((player_name, score))
         leaderboard_data.sort(key=lambda x: x[1], reverse=True)
         leaderboard_data = leaderboard_data[:10]
 
 def back_to_main_menu():
     global back_button, view_leaderboard_button, game_canvas
     game_canvas.pack_forget()
+    game_canvas.delete("all")
     if back_button:
         back_button.destroy()
     if view_leaderboard_button:
