@@ -1,6 +1,9 @@
+import json
+import os
 from tkinter import Tk, Canvas, PhotoImage, Button, Entry, Label  # Basic Tkinter imports
 from time import time  # For timing control
 from random import randint as rand  # For generating random numbers
+
 canvasWidth = 800
 canvasHeight = 400
 santaSize = 40
@@ -14,15 +17,35 @@ isJumping = False
 maxVelocity = 5
 lastGiftTime = time()
 lastObstacleTime = time()
-lives = 3  # Reset lives to 3 at the start of the game
+lives = 3
 score = 0
 gameRunning = True
 santaCollision = False
 lastScoreTime = time()
 heartSize = 20
 paused = False
+use_space_bar = True  # Default jump control setting
+
+# Load settings and leaderboard data from JSON file
+
+try:
+    if os.stat("game_data.json").st_size == 0:  # Check if file is empty
+        raise ValueError("File is empty")
+    with open("game_data.json", "r") as file:
+        data = json.load(file)
+        leaderboard_data = data.get("leaderboard", [])
+        use_space_bar = data.get("settings", {}).get("use_space_bar", True)
+except (FileNotFoundError, ValueError, json.JSONDecodeError):
+    # Create default data if file is not found, empty, or contains invalid JSON
+    leaderboard_data = []
+    use_space_bar = True
+
+
+data_to_save = {}
+
 window = Tk()
 window.title("Santa's Sleigh Journey")
+
 heartImage = PhotoImage(file="Images/heart.png")
 lostHeartImage = PhotoImage(file="Images/empty_heart.png")
 grinchImage = PhotoImage(file="Images/grinch.png")
@@ -32,6 +55,7 @@ cloudUpImage = PhotoImage(file="Images/cloud_up.png")
 cloudDownImage = PhotoImage(file="Images/cloud_down.png")
 background_image = PhotoImage(file="Images/background.png")
 spreadsheet_image = PhotoImage(file="Images/spreadsheet.png")  # Image for boss key
+
 game_canvas = None
 play_button = None
 settings_button = None
@@ -47,8 +71,8 @@ resume_button = None
 end_game_button = None
 pause_overlay = None
 boss_overlay = None
-leaderboard_data = []
 player_name = ""
+
 def show_front_screen():
     global play_button, settings_button, main_canvas, player_entry
     main_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
@@ -60,8 +84,10 @@ def show_front_screen():
     player_entry.place(x=canvasWidth // 2 - 80, y=canvasHeight // 2 - 30)
     play_button = Button(window, text="Play", font=("Arial Bold", 14), bg="green", fg="white", command=start_game)
     play_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 10)
-    settings_button = Button( window, text="Settings", font=("Arial Bold", 14), bg="blue", fg="white", command=show_settings)
+    settings_button = Button(window, text="Settings", font=("Arial Bold", 14), bg="blue", fg="white", command=show_settings)
     settings_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 40)
+
+
 def hide_front_screen():
     global play_button, settings_button, main_canvas, player_entry
     if main_canvas:
@@ -73,23 +99,43 @@ def hide_front_screen():
         settings_button.destroy()
     if player_entry:
         player_entry.destroy()
+
+
 def show_settings():
-    global back_button
+    global back_button, jump_option_button
     hide_front_screen()
     main_canvas.pack()
     main_canvas.create_image(0, 0, anchor="nw", image=background_image)
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Settings (Coming Soon)", font=("Arial Bold", 24), fill="white")
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Settings", font=("Arial Bold", 24), fill="white")
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 60, text="Select Jump Control Method:", font=("Arial", 14), fill="white")
+    jump_option_button = Button(window, text=f"Jump with {'Space Bar' if use_space_bar else 'Mouse Click'}", font=("Arial", 14), bg="yellow", fg="black", command=toggle_jump_method)
+    jump_option_button.place(x=canvasWidth // 2 - 120, y=canvasHeight // 2 - 20)
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 50, text="Press 'P' to Pause the game", font=("Arial", 12), fill="white")
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 80, text="Press 'B' for Boss Key", font=("Arial", 12), fill="white")
     back_button = Button(window, text="Back", font=("Arial Bold", 14), bg="red", fg="white", command=hide_settings)
-    back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2)
+    back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 110)
+
+
 def hide_settings():
-    global back_button
+    global back_button, jump_option_button
     main_canvas.pack_forget()
     if back_button:
-        back_button.destroy()  # Remove the Back button
+        back_button.destroy()
+    if jump_option_button:
+        jump_option_button.destroy()
     show_front_screen()
+
+def toggle_jump_method():
+    global use_space_bar, jump_option_button
+    use_space_bar = not use_space_bar
+    jump_option_button.config(text=f"Jump with {'Space Bar' if use_space_bar else 'Mouse Click'}")
+
+
 def start_game():
     global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts, player_name
     player_name = player_entry.get().strip() or "Player"
+    if player_name == "Cheater":
+        santaCollision = False
     hide_front_screen()
     lives = 3
     score = 0
@@ -108,7 +154,10 @@ def start_game():
     create_clouds()
     create_hearts()
     create_score_display()
+    setup_controls()  # Ensure the correct controls are set up
     game_loop()
+
+
 def create_hearts():
     global hearts
     x = canvasWidth - (heartSize + 5) * 3  # Positioning hearts
@@ -117,6 +166,7 @@ def create_hearts():
     for i in range(3):
         heart = game_canvas.create_image(x + i * (heartSize + 5), y, anchor="nw", image=heartImage)
         hearts.append(heart)
+
 def update_hearts():
     global hearts
     for i in range(3):
@@ -124,12 +174,18 @@ def update_hearts():
             game_canvas.itemconfig(hearts[i], image=heartImage)  # Full heart
         else:
             game_canvas.itemconfig(hearts[i], image=lostHeartImage)  # Empty heart
+
 score_label = None
+
 def create_score_display():
     global score_label
     score_label = game_canvas.create_text(10, 10, anchor="nw", text="Score: 0", font=("Arial Bold", 16), fill="white")
+
+
 def update_score_display():
     game_canvas.itemconfig(score_label, text=f"Score: {score}")
+
+
 def create_clouds():
     global clouds
     clouds.clear()  # Clear existing clouds if restarting
@@ -147,6 +203,8 @@ def create_clouds():
         y = rand(320, 330)  # Bottom section
         cloud = game_canvas.create_image(x, y, anchor="nw", image=cloudDownImage)
         clouds.append(cloud)
+
+
 def move_clouds():
     for cloud in clouds:
         game_canvas.move(cloud, -2, 0)
@@ -155,6 +213,7 @@ def move_clouds():
             new_x = canvasWidth + rand(0, 100)
             new_y = cloud_coords[1]
             game_canvas.coords(cloud, new_x, new_y)
+
 def santa_physics():
     global santaY, santaVelocity, lives, gameRunning
     if isJumping:
@@ -176,9 +235,12 @@ def santa_physics():
             window.after(500, reset_santa_position)  # Pause briefly and reset position
         else:
             update_leaderboard()  # Update leaderboard data
+            save_progress()  # Save progress to JSON file
             show_game_over_screen()
             gameRunning = False
     game_canvas.coords(santa, 50, santaY)
+
+
 def reset_santa_position():
     global santaY, gameRunning, santaCollision
     targetY = canvasHeight // 2 - santaSize // 2
@@ -191,12 +253,30 @@ def reset_santa_position():
         gameRunning = True
         santaCollision = False
         game_loop()  # Restart the game loop
+
 def santa_jump(event):
     global santaVelocity, isJumping
     isJumping = True
+
+
 def stop_jump(event):
     global santaVelocity, isJumping
     isJumping = False
+
+
+def setup_controls():
+    if use_space_bar:
+        window.bind("<KeyPress-space>", santa_jump)
+        window.bind("<KeyRelease-space>", stop_jump)
+        window.unbind("<Button-1>")
+        window.unbind("<ButtonRelease-1>")
+    else:
+        window.bind("<Button-1>", santa_jump)
+        window.bind("<ButtonRelease-1>", stop_jump)
+        window.unbind("<KeyPress-space>")
+        window.unbind("<KeyRelease-space>")
+
+
 def toggle_pause(event):
     global gameRunning, paused, pause_overlay, resume_button, end_game_button
     if not paused:
@@ -209,6 +289,8 @@ def toggle_pause(event):
         end_game_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 10)
     else:
         resume_game()
+
+
 def boss_key(event):
     global gameRunning, paused, boss_overlay
     if not paused:
@@ -221,18 +303,7 @@ def boss_key(event):
         paused = False
         gameRunning = True
         game_loop()
-def toggle_pause(event):
-    global gameRunning, paused, pause_overlay, resume_button, end_game_button
-    if not paused:
-        gameRunning = False
-        paused = True
-        pause_overlay = game_canvas.create_rectangle(0, 0, canvasWidth, canvasHeight, fill="black", stipple="gray50")
-        resume_button = Button(window, text="Resume", font=("Arial Bold", 14), bg="yellow", fg="black", command=resume_game)
-        resume_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 - 30)
-        end_game_button = Button(window, text="End Game", font=("Arial Bold", 14), bg="red", fg="white", command=end_game_from_pause)
-        end_game_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 10)
-    else:
-        resume_game()
+
 def resume_game():
     global gameRunning, paused, pause_overlay, resume_button, end_game_button
     if pause_overlay:
@@ -243,7 +314,10 @@ def resume_game():
         end_game_button.destroy()
     paused = False
     gameRunning = True
+    setup_controls()  # Ensure the correct controls are set up
     game_loop()
+
+
 def end_game_from_pause():
     global resume_button, end_game_button, pause_overlay
     if resume_button:
@@ -253,49 +327,62 @@ def end_game_from_pause():
     if pause_overlay:
         game_canvas.delete(pause_overlay)
     update_leaderboard()  # Update leaderboard data
+    save_progress()  # Save progress to JSON file
     show_game_over_screen()
+
 def create_gift():
     x = canvasWidth
     y = rand(120, canvasHeight - giftSize - 120)
     gift = game_canvas.create_image(x, y, anchor="nw", image=giftImage)
     gifts.append(gift)
+
+def create_gift():
+    x = canvasWidth
+    y = rand(120, canvasHeight - giftSize - 120)
+    gift = game_canvas.create_image(x, y, anchor="nw", image=giftImage)
+    gifts.append(gift)
+
 def move_gifts():
     global score
-    for gift in gifts:
+    for gift in gifts[:]:
         game_canvas.move(gift, -obstacleSpeed, 0)
         gift_coords = game_canvas.bbox(gift)
         santa_coords = game_canvas.bbox(santa)
-        if (santa_coords[0] < gift_coords[2] and santa_coords[2] > gift_coords[0] and santa_coords[1] < gift_coords[3] and santa_coords[3] > gift_coords[1]):
-            game_canvas.delete(gift)
-            gifts.remove(gift)
-            score += 10
-            update_score_display()
-        elif gift_coords[2] < 0:
-            game_canvas.delete(gift)
-            gifts.remove(gift)
+        if gift_coords and santa_coords:
+            if (santa_coords[0] < gift_coords[2] and santa_coords[2] > gift_coords[0] and
+                    santa_coords[1] < gift_coords[3] and santa_coords[3] > gift_coords[1]):
+                game_canvas.delete(gift)
+                gifts.remove(gift)
+                score += 10
+                update_score_display()
+            elif gift_coords[2] < 0:
+                game_canvas.delete(gift)
+                gifts.remove(gift)
+
 def create_obstacle():
     x = canvasWidth
     y = rand(120, canvasHeight - obstacleHeight - 120)
     obstacle = game_canvas.create_image(x, y, anchor='nw', image=grinchImage)
     obstacles.append(obstacle)
+
 def move_obstacles():
     global santaCollision
-    for obstacle in obstacles:
+    for obstacle in obstacles[:]:
         game_canvas.move(obstacle, -obstacleSpeed, 0)
         obstacle_coords = game_canvas.bbox(obstacle)
         santa_coords = game_canvas.bbox(santa)
-        if (santa_coords[0] < obstacle_coords[2] and santa_coords[2] > obstacle_coords[0] and
-            santa_coords[1] < obstacle_coords[3] and santa_coords[3] > obstacle_coords[1]):
-            game_canvas.delete(obstacle)
-            obstacles.remove(obstacle) 
-            santaCollision = True
-        elif obstacle_coords[2] < 0:
-            game_canvas.delete(obstacle)
-            obstacles.remove(obstacle)
-window.bind("<KeyPress-space>", santa_jump)
-window.bind("<KeyRelease-space>", stop_jump)
-window.bind("<KeyPress-p>", toggle_pause)
-window.bind("<KeyPress-b>", boss_key)
+        if obstacle_coords and santa_coords:
+            if (santa_coords[0] < obstacle_coords[2] and santa_coords[2] > obstacle_coords[0] and
+                    santa_coords[1] < obstacle_coords[3] and santa_coords[3] > obstacle_coords[1]):
+                game_canvas.delete(obstacle)
+                obstacles.remove(obstacle)
+                if player_name != "Cheater":  # Ensure collision doesn't affect cheater
+                    santaCollision = True
+            elif obstacle_coords[2] < 0:
+                game_canvas.delete(obstacle)
+                obstacles.remove(obstacle)
+
+
 def show_game_over_screen():
     global back_button, view_leaderboard_button, game_canvas
     game_canvas.delete("all")
@@ -306,12 +393,14 @@ def show_game_over_screen():
     back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 40)
     view_leaderboard_button = Button(window, text="View Leaderboard", font=("Arial Bold", 14), bg="orange", fg="white", command=show_leaderboard)
     view_leaderboard_button.place(x=canvasWidth // 2 - 70, y=canvasHeight // 2 + 80)
+
 def update_leaderboard():
     global leaderboard_data, player_name
     if score > 0:
         leaderboard_data.append((player_name, score))
         leaderboard_data.sort(key=lambda x: x[1], reverse=True)
         leaderboard_data = leaderboard_data[:10]
+
 def back_to_main_menu():
     global back_button, view_leaderboard_button, game_canvas
     game_canvas.pack_forget()
@@ -321,6 +410,7 @@ def back_to_main_menu():
     if view_leaderboard_button:
         view_leaderboard_button.destroy()
     show_front_screen()
+
 def show_leaderboard():
     global back_button, game_canvas, view_leaderboard_button
     game_canvas.delete("all")
@@ -340,14 +430,28 @@ def show_leaderboard():
         back_button.destroy()
     back_button = Button(window, text="Back", font=("Arial Bold", 14), bg="red", fg="white", command=show_game_over_screen)
     back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight - 50)
+
+def save_progress():
+    global leaderboard_data, use_space_bar
+    data_to_save = {
+        "leaderboard": leaderboard_data,
+        "settings": {
+            "use_space_bar": use_space_bar
+        }
+    }
+    with open("game_data.json", "w") as file:
+        json.dump(data_to_save, file)
+
 def game_loop():
-    global lastGiftTime, lastObstacleTime, lastScoreTime, score
+    global lastGiftTime, lastObstacleTime, lastScoreTime, score, gameRunning
     if gameRunning:
         move_clouds()
         santa_physics()
         move_gifts()
         move_obstacles()
+
         currentTime = time()
+
         if currentTime - lastScoreTime >= 1:
             score += 10
             lastScoreTime = currentTime
@@ -358,6 +462,12 @@ def game_loop():
         if currentTime - lastObstacleTime >= 5:
             create_obstacle()
             lastObstacleTime = currentTime
+
         window.after(20, game_loop)
+
+
 show_front_screen()
+setup_controls()
+window.bind("<KeyPress-p>", toggle_pause)
+window.bind("<KeyPress-b>", boss_key)
 window.mainloop()
