@@ -270,56 +270,7 @@ def move_clouds():
             new_y = cloud_coords[1]
             game_canvas.coords(cloud, new_x, new_y)
 
-'''
-Santa Physics
-'''
-def santa_physics():
-    global santaY, santaVelocity, lives, gameRunning
-    if isJumping:
-        santaVelocity += jumpStrength
-    else:
-        santaVelocity += gravity
 
-    santaVelocity = max(-maxVelocity, min(santaVelocity, maxVelocity))
-    santaY += santaVelocity
-
-    if santaY < 0:
-        santaY = 0
-        santaVelocity = 0
-    elif santaY > canvasHeight - santaSize or santaCollision:
-        santaY = canvasHeight - santaSize
-        santaVelocity = 0
-        lives -= 1
-        update_hearts()
-        if lives > 0:
-            gameRunning = False
-            window.after(500, reset_santa_position)  # Pause briefly and reset position
-        else:
-            update_leaderboard()  # Update leaderboard data
-            show_game_over_screen()
-            gameRunning = False
-
-    game_canvas.coords(santa, 50, santaY)
-
-def reset_santa_position():
-    """Gradually move Santa back up to the center after collision."""
-    global santaY, gameRunning, santaCollision
-    targetY = canvasHeight // 2 - santaSize // 2
-    if santaY > targetY:
-        santaY -= 5  # Move up by 5 pixels per step
-        game_canvas.coords(santa, 50, santaY)
-        window.after(20, reset_santa_position)  # Continue adjusting position
-    else:
-        santaY = targetY
-        gameRunning = True
-        santaCollision = False
-        game_loop()  # Restart the game loop
-
-def santa_jump(event):
-    global santaVelocity, isJumping
-    isJumping = True
-    
-def stop_jump(event):
     global santaVelocity, isJumping
     isJumping = False
 '''
