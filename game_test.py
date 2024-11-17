@@ -31,6 +31,7 @@ giftImage = PhotoImage(file="Images/gift.png")
 cloudUpImage = PhotoImage(file="Images/cloud_up.png")
 cloudDownImage = PhotoImage(file="Images/cloud_down.png")
 background_image = PhotoImage(file="Images/background.png")
+spreadsheet_image = PhotoImage(file="Images/spreadsheet.png")  # Image for boss key
 game_canvas = None
 play_button = None
 settings_button = None
@@ -45,6 +46,7 @@ back_button = None
 resume_button = None
 end_game_button = None
 pause_overlay = None
+boss_overlay = None
 leaderboard_data = []
 player_name = ""
 def show_front_screen():
@@ -207,6 +209,30 @@ def toggle_pause(event):
         end_game_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 10)
     else:
         resume_game()
+def boss_key(event):
+    global gameRunning, paused, boss_overlay
+    if not paused:
+        gameRunning = False
+        paused = True
+        boss_overlay = game_canvas.create_image(0, 0, anchor="nw", image=spreadsheet_image)
+    else:
+        if boss_overlay:
+            game_canvas.delete(boss_overlay)
+        paused = False
+        gameRunning = True
+        game_loop()
+def toggle_pause(event):
+    global gameRunning, paused, pause_overlay, resume_button, end_game_button
+    if not paused:
+        gameRunning = False
+        paused = True
+        pause_overlay = game_canvas.create_rectangle(0, 0, canvasWidth, canvasHeight, fill="black", stipple="gray50")
+        resume_button = Button(window, text="Resume", font=("Arial Bold", 14), bg="yellow", fg="black", command=resume_game)
+        resume_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 - 30)
+        end_game_button = Button(window, text="End Game", font=("Arial Bold", 14), bg="red", fg="white", command=end_game_from_pause)
+        end_game_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 10)
+    else:
+        resume_game()
 def resume_game():
     global gameRunning, paused, pause_overlay, resume_button, end_game_button
     if pause_overlay:
@@ -269,6 +295,7 @@ def move_obstacles():
 window.bind("<KeyPress-space>", santa_jump)
 window.bind("<KeyRelease-space>", stop_jump)
 window.bind("<KeyPress-p>", toggle_pause)
+window.bind("<KeyPress-b>", boss_key)
 def show_game_over_screen():
     global back_button, view_leaderboard_button, game_canvas
     game_canvas.delete("all")
