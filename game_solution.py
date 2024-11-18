@@ -18,6 +18,7 @@ giftSize = 35  # Size of each gift
 gravity = 0.4  # Gravity affecting Santa's movement
 jumpStrength = -0.4  # Strength of Santa's jump (negative to move up)
 obstacleSpeed = 5  # Speed at which obstacles move
+giftSpeed = 5 # Speed at which gifts move
 isJumping = False  # Flag to indicate if Santa is jumping
 maxVelocity = 5  # Maximum velocity for Santa's movement
 lastGiftTime = time()  # Last time a gift was created
@@ -115,7 +116,7 @@ def show_front_screen():
     main_canvas.create_image(0, 0, anchor="nw", image=background_image)  # Set background image
 
     # Display the game title
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Santa's Sleigh Journey", font=("Arial Bold", 24), fill="black")
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4 - 25, text="Santa's Sleigh Journey", font=("Arial Bold", 24), fill="black")
 
     # Display player name entry prompt
     main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 60, text="Enter Your Name:", font=("Arial Bold", 14), fill="black")
@@ -128,7 +129,7 @@ def show_front_screen():
 
     # Settings button to open the settings screen
     settings_button = Button(window, text="Settings", font=("Arial Bold", 14), bg="white", fg="black", command=show_settings)
-    settings_button.place(x=canvasWidth // 2 - 60, y=canvasHeight // 2 + 50)
+    settings_button.place(x=canvasWidth // 2 - 58, y=canvasHeight // 2 + 50)
 
     # Instructions for gameplay
     main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 120, text="Collect the gifts and avoid the Grinches.", font=("Arial Bold", 14), fill="black")
@@ -179,15 +180,15 @@ def show_settings():
     # Display the jump control setting
     main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 60, text="Select Jump Control Method:", font=("Arial", 14), fill="black")
     jump_option_button = Button(window, text=f"Jump with {'Space Bar' if use_space_bar else 'Mouse Click'}", font=("Arial", 14), bg="white", fg="black", command=toggle_jump_method)
-    jump_option_button.place(x=canvasWidth // 2 - 120, y=canvasHeight // 2 - 20)
+    jump_option_button.place(x=canvasWidth // 2 - 110, y=canvasHeight // 2 - 20)
 
     # Display additional game control options
     main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 50, text="Press 'P' to Pause the game", font=("Arial", 12), fill="black")
     main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 80, text="Press 'B' for Boss Key", font=("Arial", 12), fill="black")
 
     # Back button to return to the front screen
-    back_button = Button(window, text="Back", font=("Arial Bold", 14), bg="red", fg="black", command=hide_settings)
-    back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 110)
+    back_button = Button(window, text="Save and Return", font=("Arial Bold", 14), bg="red", fg="black", command=hide_settings)
+    back_button.place(x=canvasWidth // 2 - 93, y=canvasHeight // 2 + 110)
 
 
 ''' 
@@ -234,7 +235,7 @@ def start_game():
     """
     Initialize all game variables and start the game loop.
     """
-    global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts, player_name, difficulty_increment_time, obstacleSpeed
+    global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts, player_name, difficulty_increment_time, obstacleSpeed, giftSpeed
     
     # Get the player's name from the entry or use "Player" if none is provided
     player_name = player_entry.get().strip() or "Player"
@@ -248,6 +249,7 @@ def start_game():
 
     # Reset game variables to initial values
     obstacleSpeed = 5
+    giftSpeed = 5
     difficulty_increment_time = time()
     lives = 3
     score = 0
@@ -645,7 +647,7 @@ def move_gifts():
     # Iterate through a copy of the gifts list
     for gift in gifts[:]:
         # Move the gift to the left
-        game_canvas.move(gift, -obstacleSpeed, 0)
+        game_canvas.move(gift, -giftSpeed, 0)
 
         # Get the coordinates of the gift and Santa
         gift_coords = game_canvas.bbox(gift)
@@ -745,14 +747,17 @@ def show_game_over_screen():
         snowflakes.append(snowflake)
 
     # Add "Game Over" text to the canvas
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Game Over", font=("Arial Bold", 28), fill="black")
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 2, text=f"Your Score: {score}", font=("Arial Bold", 20), fill="black")
+    game_canvas.create_text(canvasWidth // 2, canvasHeight // 4 - 30, text="Game Over", font=("Arial Bold", 28), fill="black")
+    game_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 30, text=f"Your Score: {score}", font=("Arial Bold", 20), fill="black")
 
     # Create buttons to navigate back to the main menu or view the leaderboard
     back_button = Button(window, text="Main Menu", font=("Arial Bold", 14), bg="white", fg="black", command=back_to_main_menu)
-    back_button.place(x=canvasWidth // 2 - 60, y=canvasHeight // 2 + 40)
+    back_button.place(x=canvasWidth // 2 - 60, y=canvasHeight // 2 + 40 - 30)
     view_leaderboard_button = Button(window, text="View Leaderboard", font=("Arial Bold", 14), bg="white", fg="black", command=show_leaderboard)
-    view_leaderboard_button.place(x=canvasWidth // 2 - 90, y=canvasHeight // 2 + 80)
+    view_leaderboard_button.place(x=canvasWidth // 2 - 90, y=canvasHeight // 2 + 80 - 30)
+
+    # Add Autosave notice
+    game_canvas.create_text(canvasWidth // 2, canvasHeight // 4 + 250, text="Progress and leaderboard get automatically saved", font=("Arial Bold", 12), fill="black")
 
 ''' 
 Update Leaderboard 
