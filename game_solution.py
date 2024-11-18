@@ -77,15 +77,22 @@ def show_front_screen():
     main_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
     main_canvas.pack()
     main_canvas.create_image(0, 0, anchor="nw", image=background_image)
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Santa's Sleigh Journey", font=("Arial Bold", 24), fill="white")
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 60, text="Enter Your Name:", font=("Arial Bold", 14), fill="white")
-    player_entry = Entry(window, font=("Arial", 14))
-    player_entry.place(x=canvasWidth // 2 - 80, y=canvasHeight // 2 - 30)
-    play_button = Button(window, text="Play", font=("Arial Bold", 14), bg="green", fg="white", command=start_game)
-    play_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 10)
-    settings_button = Button(window, text="Settings", font=("Arial Bold", 14), bg="blue", fg="white", command=show_settings)
-    settings_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 40)
 
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Santa's Sleigh Journey", font=("Arial Bold", 24), fill="black")
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 60, text="Enter Your Name:", font=("Arial Bold", 14), fill="black")
+
+    player_entry = Entry(window, font=("Arial", 14))
+    player_entry.place(x=canvasWidth // 2 - 120, y=canvasHeight // 2 - 30)
+
+    play_button = Button(window, text="Play", font=("Arial Bold", 14), bg="white", fg="black", command=start_game)
+    play_button.place(x=canvasWidth // 2 - 40, y=canvasHeight // 2 + 10)
+
+    settings_button = Button(window, text="Settings", font=("Arial Bold", 14), bg="white", fg="black", command=show_settings)
+    settings_button.place(x=canvasWidth // 2 - 60, y=canvasHeight // 2 + 50)
+
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 120, text="Collect the gifts and avoid the Grinches.", font=("Arial Bold", 14), fill="black")
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 150, text="Enter the secret code as your name and the grinches won’t disturb you anymore.", font=("Arial Bold", 10), fill="black")
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 165, text="Hint: What’s the name of a person who doesn’t play by the rules?", font=("Arial Bold", 10), fill="black")
 
 def hide_front_screen():
     global play_button, settings_button, main_canvas, player_entry
@@ -105,13 +112,13 @@ def show_settings():
     hide_front_screen()
     main_canvas.pack()
     main_canvas.create_image(0, 0, anchor="nw", image=background_image)
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Settings", font=("Arial Bold", 24), fill="white")
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 60, text="Select Jump Control Method:", font=("Arial", 14), fill="white")
-    jump_option_button = Button(window, text=f"Jump with {'Space Bar' if use_space_bar else 'Mouse Click'}", font=("Arial", 14), bg="yellow", fg="black", command=toggle_jump_method)
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Settings", font=("Arial Bold", 24), fill="black")
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 60, text="Select Jump Control Method:", font=("Arial", 14), fill="black")
+    jump_option_button = Button(window, text=f"Jump with {'Space Bar' if use_space_bar else 'Mouse Click'}", font=("Arial", 14), bg="white", fg="black", command=toggle_jump_method)
     jump_option_button.place(x=canvasWidth // 2 - 120, y=canvasHeight // 2 - 20)
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 50, text="Press 'P' to Pause the game", font=("Arial", 12), fill="white")
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 80, text="Press 'B' for Boss Key", font=("Arial", 12), fill="white")
-    back_button = Button(window, text="Back", font=("Arial Bold", 14), bg="red", fg="white", command=hide_settings)
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 50, text="Press 'P' to Pause the game", font=("Arial", 12), fill="black")
+    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 80, text="Press 'B' for Boss Key", font=("Arial", 12), fill="black")
+    back_button = Button(window, text="Back", font=("Arial Bold", 14), bg="red", fg="black", command=hide_settings)
     back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 110)
 
 
@@ -132,11 +139,14 @@ def toggle_jump_method():
 
 
 def start_game():
-    global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts, player_name
+    global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts, player_name, difficulty_increment_time, obstacleSpeed
     player_name = player_entry.get().strip() or "Player"
     if player_name == "Cheater":
         santaCollision = False
     hide_front_screen()
+
+    obstacleSpeed = 5
+    difficulty_increment_time = time()
     lives = 3
     score = 0
     gameRunning = True
@@ -179,7 +189,7 @@ score_label = None
 
 def create_score_display():
     global score_label
-    score_label = game_canvas.create_text(10, 10, anchor="nw", text="Score: 0", font=("Arial Bold", 16), fill="white")
+    score_label = game_canvas.create_text(10, 10, anchor="nw", text="Score: 0", font=("Arial Bold", 16), fill="black")
 
 
 def update_score_display():
@@ -278,18 +288,33 @@ def setup_controls():
 
 
 def toggle_pause(event):
-    global gameRunning, paused, pause_overlay, resume_button, end_game_button
+    global gameRunning, paused, pause_overlay, resume_button, end_game_button, snowflakes
     if not paused:
+        # Pause the game
         gameRunning = False
         paused = True
-        pause_overlay = game_canvas.create_rectangle(0, 0, canvasWidth, canvasHeight, fill="black", stipple="gray50")
-        resume_button = Button(window, text="Resume", font=("Arial Bold", 14), bg="yellow", fg="black", command=resume_game)
-        resume_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 - 30)
-        end_game_button = Button(window, text="End Game", font=("Arial Bold", 14), bg="red", fg="white", command=end_game_from_pause)
-        end_game_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 10)
-    else:
-        resume_game()
+        pause_overlay = game_canvas.create_rectangle(0, 0, canvasWidth, canvasHeight, fill="lightblue", stipple="gray50")
+        
+        # Add snowflakes
+        snowflakes = []
+        colors = ["white", "#fefefe", "#dfdfdf"]
+        
+        for i in range(100):  # You can adjust the number of snowflakes
+            x = rand(0, canvasWidth - 1)
+            y = rand(0, canvasHeight - 1)
+            size = rand(2, 5)
+            color = colors[rand(0, 2)]
+            snowflake = game_canvas.create_oval(x, y, x + size, y + size, fill=color, outline=color)
+            snowflakes.append(snowflake)
 
+        # Create resume and end game buttons
+        resume_button = Button(window, text="Resume", font=("Arial Bold", 14), bg="white", fg="black", command=resume_game)
+        resume_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 - 30)
+        end_game_button = Button(window, text="End Game", font=("Arial Bold", 14), bg="white", fg="black", command=end_game_from_pause)
+        end_game_button.place(x=canvasWidth // 2 - 60, y=canvasHeight // 2 + 10)
+    else:
+        # Resume the game
+        resume_game()
 
 def boss_key(event):
     global gameRunning, paused, boss_overlay
@@ -383,15 +408,35 @@ def move_obstacles():
                 obstacles.remove(obstacle)
 
 def show_game_over_screen():
-    global back_button, view_leaderboard_button, game_canvas
+    global back_button, view_leaderboard_button, game_canvas, snowflakes
     game_canvas.delete("all")
-    game_canvas.configure(bg="black")
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Game Over", font=("Arial Bold", 28), fill="red")
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 2, text=f"Your Score: {score}", font=("Arial Bold", 20), fill="white")
-    back_button = Button(window, text="Main Menu", font=("Arial Bold", 14), bg="green", fg="white", command=back_to_main_menu)
-    back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 + 40)
-    view_leaderboard_button = Button(window, text="View Leaderboard", font=("Arial Bold", 14), bg="orange", fg="white", command=show_leaderboard)
-    view_leaderboard_button.place(x=canvasWidth // 2 - 70, y=canvasHeight // 2 + 80)
+    game_canvas.configure(bg="lightblue")
+    
+    # Destroy back button if it already exists
+    if back_button:
+        back_button.destroy()
+
+    # Add "Game Over" text
+    game_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Game Over", font=("Arial Bold", 28), fill="black")
+    game_canvas.create_text(canvasWidth // 2, canvasHeight // 2, text=f"Your Score: {score}", font=("Arial Bold", 20), fill="black")
+    
+    # Create new buttons for main menu and leaderboard
+    back_button = Button(window, text="Main Menu", font=("Arial Bold", 14), bg="white", fg="black", command=back_to_main_menu)
+    back_button.place(x=canvasWidth // 2 - 60, y=canvasHeight // 2 + 40)
+    view_leaderboard_button = Button(window, text="View Leaderboard", font=("Arial Bold", 14), bg="white", fg="black", command=show_leaderboard)
+    view_leaderboard_button.place(x=canvasWidth // 2 - 90, y=canvasHeight // 2 + 80)
+
+    # Add snowflakes effect in the background
+    snowflakes = []
+    colors = ["white", "#fefefe", "#dfdfdf"]
+
+    for i in range(100):  # You can adjust the number of snowflakes
+        x = rand(0, canvasWidth - 1)
+        y = rand(0, canvasHeight - 1)
+        size = rand(2, 5)
+        color = colors[rand(0, 2)]
+        snowflake = game_canvas.create_oval(x, y, x + size, y + size, fill=color, outline=color)
+        snowflakes.append(snowflake)
 
 def update_leaderboard():
     global leaderboard_data, player_name
@@ -411,24 +456,48 @@ def back_to_main_menu():
     show_front_screen()
 
 def show_leaderboard():
-    global back_button, game_canvas, view_leaderboard_button
+    global back_button, game_canvas, view_leaderboard_button, snowflakes
+
+    # Clear existing elements from the canvas and configure background
     game_canvas.delete("all")
-    game_canvas.configure(bg="black")
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 8, text="Leaderboard", font=("Arial Bold", 28), fill="gold")
+    game_canvas.configure(bg="lightblue")
+    
+    # Create leaderboard title
+    game_canvas.create_text(canvasWidth // 2, canvasHeight // 8, text="Leaderboard", font=("Arial Bold", 28), fill="black")
+    
+     # Add snowflakes effect in the background
+    snowflakes = []
+    colors = ["white", "#fefefe", "#dfdfdf"]
+
+    for i in range(100):  # You can adjust the number of snowflakes
+        x = rand(0, canvasWidth - 1)
+        y = rand(0, canvasHeight - 1)
+        size = rand(2, 5)
+        color = colors[rand(0, 2)]
+        snowflake = game_canvas.create_oval(x, y, x + size, y + size, fill=color, outline=color)
+        snowflakes.append(snowflake)
+
+    # Display leaderboard entries
     for i in range(10):
         if i < len(leaderboard_data):
             name, score = leaderboard_data[i]
-            game_canvas.create_text(canvasWidth // 4, canvasHeight // 4 + i * 30, text=f"{i + 1}. {name}", font=("Arial", 16), fill="white")
-            game_canvas.create_text(3 * canvasWidth // 4, canvasHeight // 4 + i * 30, text=f"{score}", font=("Arial", 16),fill="white")
+            game_canvas.create_text(canvasWidth // 4, canvasHeight // 4 + i * 30, text=f"{i + 1}. {name}", font=("Arial", 16), fill="black")
+            game_canvas.create_text(3 * canvasWidth // 4, canvasHeight // 4 + i * 30, text=f"{score}", font=("Arial", 16), fill="black")
         else:
             game_canvas.create_text(canvasWidth // 4, canvasHeight // 4 + i * 30, text=f"{i + 1}. --", font=("Arial", 16), fill="gray")
             game_canvas.create_text(3 * canvasWidth // 4, canvasHeight // 4 + i * 30, text="--", font=("Arial", 16), fill="gray")
+
+    # Destroy any existing buttons
     if view_leaderboard_button:
         view_leaderboard_button.destroy()
+        view_leaderboard_button = None
     if back_button:
         back_button.destroy()
-    back_button = Button(window, text="Back", font=("Arial Bold", 14), bg="red", fg="white", command=show_game_over_screen)
-    back_button.place(x=canvasWidth // 2 - 50, y=canvasHeight - 50)
+        back_button = None
+
+    # Create the new "Back" button to return to the game over screen
+    back_button = Button(window, text="Back", font=("Arial Bold", 14), bg="white", fg="black", command=show_game_over_screen)
+    back_button.place(x= 30, y = 30)
 
 def save_progress():
     global leaderboard_data, use_space_bar
