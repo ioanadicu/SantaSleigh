@@ -68,15 +68,15 @@ window.title("Santa's Sleigh Journey")  # Set window title
 Load Images for Game Elements 
 '''
 # Load all necessary images for game objects such as hearts, obstacles, Santa, etc.
-heartImage = PhotoImage(file="Images/heart.png")  # Image for full heart (life remaining)
-lostHeartImage = PhotoImage(file="Images/empty_heart.png")  # Image for empty heart (life lost)
-grinchImage = PhotoImage(file="Images/grinch.png")  # Image for obstacles (e.g., Grinch)
-santaImage = PhotoImage(file="Images/santa.png")  # Image for Santa character
-giftImage = PhotoImage(file="Images/gift.png")  # Image for collectible gifts
-cloudUpImage = PhotoImage(file="Images/cloud_up.png")  # Image for upper cloud obstacles
-cloudDownImage = PhotoImage(file="Images/cloud_down.png")  # Image for lower cloud obstacles
-background_image = PhotoImage(file="Images/background.png")  # Background image for game
-spreadsheet_image = PhotoImage(file="Images/spreadsheet.png")  # Image for boss key (to disguise game as work)
+heartImage = PhotoImage(file="Images/heart.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
+lostHeartImage = PhotoImage(file="Images/empty_heart.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
+grinchImage = PhotoImage(file="Images/grinch.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
+santaImage = PhotoImage(file="Images/santa.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
+giftImage = PhotoImage(file="Images/gift.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
+cloudUpImage = PhotoImage(file="Images/cloud_up.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
+cloudDownImage = PhotoImage(file="Images/cloud_down.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
+background_image = PhotoImage(file="Images/background.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
+spreadsheet_image = PhotoImage(file="Images/spreadsheet.png")  # This image is a personal screenshot made in google docs
 
 
 ''' 
@@ -89,7 +89,7 @@ settings_button = None  # Button to open settings
 view_leaderboard_button = None  # Button to view leaderboard
 player_entry = None  # Entry widget for player name input
 clouds = []  # List to store cloud objects
-obstacles = []  # List to store obstacle objects (e.g., Grinch)
+obstacles = []  # List to store obstacle objects (Grinch)
 gifts = []  # List to store gift objects
 hearts = []  # List to store heart objects representing lives
 santa = None  # Reference to the Santa character on the canvas
@@ -288,13 +288,13 @@ def create_hearts():
     Create heart icons to represent the player's lives at the top-right of the canvas.
     """
     global hearts
-    x = canvasWidth - (heartSize + 5) * 3  # Positioning hearts with spacing
+    x = canvasWidth - (heartSize + 10) * 3  # Positioning hearts with spacing
     y = 10  # Top margin for hearts
     hearts.clear()  # Clear any existing hearts
 
     # Create and add hearts to the list to display lives
     for i in range(3):
-        heart = game_canvas.create_image(x + i * (heartSize + 5), y, anchor="nw", image=heartImage)
+        heart = game_canvas.create_image(x + i * (heartSize + 10), y, anchor="nw", image=heartImage)
         hearts.append(heart)
 
 
@@ -519,7 +519,7 @@ def toggle_pause(event):
         gameRunning = False
         paused = True
 
-        # Create a semi-transparent overlay to indicate the game is paused
+        # Create an overlay to indicate the game is paused
         pause_overlay = game_canvas.create_rectangle(0, 0, canvasWidth, canvasHeight, fill="lightblue", stipple="gray50")
 
         # Add snowflakes to the pause screen
@@ -757,7 +757,7 @@ def show_game_over_screen():
     view_leaderboard_button.place(x=canvasWidth // 2 - 90, y=canvasHeight // 2 + 80 - 30)
 
     # Add Autosave notice
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 4 + 250, text="Progress and leaderboard get automatically saved", font=("Arial Bold", 12), fill="black")
+    game_canvas.create_text(canvasWidth // 2, canvasHeight // 4 + 250, text="Progress and leaderboard get automatically saved.", font=("Arial Bold", 12), fill="black")
 
 ''' 
 Update Leaderboard 
