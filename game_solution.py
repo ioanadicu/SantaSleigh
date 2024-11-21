@@ -895,7 +895,10 @@ def game_loop():
 
         # Update the score every second
         if currentTime - lastScoreTime >= 1:
-            score += 10
+            if player_name == "Speedy":
+                score += 100
+            else:   
+                score += 10
             lastScoreTime = currentTime
             update_score_display()
 
