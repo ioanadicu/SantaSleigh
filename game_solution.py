@@ -1,13 +1,18 @@
 import json
 import os
-from tkinter import Tk, Canvas, PhotoImage, Button, Entry, Label  # Basic Tkinter imports
+from tkinter import (
+    Tk,
+    Canvas,
+    PhotoImage,
+    Button,
+    Entry
+)  # Basic Tkinter imports
 from time import time  # For timing control
 from random import randint as rand  # For generating random numbers
 
-
-'''
-Game Parameters Initialization 
-'''
+"""
+Game Parameters Initialization
+"""
 # These are the settings for the game environment and mechanics
 canvasWidth = 800  # Width of the game canvas
 canvasHeight = 400  # Height of the game canvas
@@ -18,7 +23,7 @@ giftSize = 35  # Size of each gift
 gravity = 0.4  # Gravity affecting Santa's movement
 jumpStrength = -0.4  # Strength of Santa's jump (negative to move up)
 obstacleSpeed = 5  # Speed at which obstacles move
-giftSpeed = 5 # Speed at which gifts move
+giftSpeed = 5  # Speed at which gifts move
 isJumping = False  # Flag to indicate if Santa is jumping
 maxVelocity = 5  # Maximum velocity for Santa's movement
 lastGiftTime = time()  # Last time a gift was created
@@ -26,28 +31,31 @@ lastObstacleTime = time()  # Last time an obstacle was created
 lives = 3  # Number of lives Santa has
 score = 0  # Player's score
 gameRunning = True  # Flag to indicate if the game is running
-santaCollision = False  # Flag to indicate if Santa has collided with an obstacle
+santaCollision = False  # Flag to indicate if Santa has collided
 lastScoreTime = time()  # Last time the score was updated
-difficulty_increment_time = time()  # Time when the game difficulty was last increased
+difficulty_increment_time = time()  # Time when the game difficulty
+# was last increased
 heartSize = 20  # Size of heart icons representing lives
 paused = False  # Flag to indicate if the game is paused
-use_space_bar = True  # Default jump control setting (True for space bar, False for mouse click)
+use_space_bar = True   # Default jump control setting
+# (True for space bar, False for mouse click)
 
-
-'''
+"""
 Load Settings and Leaderboard Data
-'''
+"""
 # Load settings and leaderboard data from JSON file if available
 try:
     # Check if the file exists and is not empty
     if os.stat("game_data.json").st_size == 0:  # Check if file is empty
         raise ValueError("File is empty")
-    
+
     # Load game data from JSON file
     with open("game_data.json", "r") as file:
         data = json.load(file)
         leaderboard_data = data.get("leaderboard", [])  # Load leaderboard data
-        use_space_bar = data.get("settings", {}).get("use_space_bar", True)  # Load jump control setting
+        use_space_bar = data.get("settings", {}).get(
+            "use_space_bar", True
+        )  # Load jump control setting
 except (FileNotFoundError, ValueError, json.JSONDecodeError):
     # Create default data if file is not found, empty, or contains invalid JSON
     leaderboard_data = []  # Default leaderboard data is an empty list
@@ -55,33 +63,34 @@ except (FileNotFoundError, ValueError, json.JSONDecodeError):
 
 data_to_save = {}  # Dictionary to save game data
 
-
-''' 
-Initialize Game Window 
-'''
+"""
+Initialize Game Window
+"""
 # Create and configure the main game window
 window = Tk()
 window.title("Santa's Sleigh Journey")  # Set window title
 
+"""
+Load Images for Game Elements
+"""
+# Load all necessary images for the game
+heartImage = PhotoImage(file="Images/heart.png")
+lostHeartImage = PhotoImage(file="Images/empty_heart.png")
+grinchImage = PhotoImage(file="Images/grinch.png")
+santaImage = PhotoImage(file="Images/santa.png")
+giftImage = PhotoImage(file="Images/gift.png")
+cloudUpImage = PhotoImage(file="Images/cloud_up.png")
+cloudDownImage = PhotoImage(file="Images/cloud_down.png")
+background_image = PhotoImage(file="Images/background.png")
+# Images were generated using OpenAI's DALL·E.
+# Usage complies with OpenAI's terms of service, which allow
+# royalty-free use for personal and educational purposes.
+spreadsheet_image = PhotoImage(file="Images/spreadsheet.png")  # Screenshot
 
-''' 
-Load Images for Game Elements 
-'''
-# Load all necessary images for game objects such as hearts, obstacles, Santa, etc.
-heartImage = PhotoImage(file="Images/heart.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
-lostHeartImage = PhotoImage(file="Images/empty_heart.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
-grinchImage = PhotoImage(file="Images/grinch.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
-santaImage = PhotoImage(file="Images/santa.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
-giftImage = PhotoImage(file="Images/gift.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
-cloudUpImage = PhotoImage(file="Images/cloud_up.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
-cloudDownImage = PhotoImage(file="Images/cloud_down.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
-background_image = PhotoImage(file="Images/background.png")  # This image was generated using OpenAI's DALL·E. Usage complies with OpenAI's terms of service, which allow royalty-free use for personal and educational purposes.
-spreadsheet_image = PhotoImage(file="Images/spreadsheet.png")  # This image is a personal screenshot made in google docs
 
-
-''' 
-Initialize Game Elements 
-'''
+"""
+Initialize Game Elements
+"""
 # Initialize game-related UI components and elements to None or empty values
 game_canvas = None  # Canvas for game display
 play_button = None  # Button to start the game
@@ -97,55 +106,111 @@ back_button = None  # Button to return to the previous screen
 resume_button = None  # Button to resume the game from pause
 end_game_button = None  # Button to end the game
 pause_overlay = None  # Overlay to show when the game is paused
-boss_overlay = None  # Overlay to show when using the boss key (spreadsheet image)
+boss_overlay = None  # Overlay to show when using the boss key
 player_name = ""  # Name of the player (entered at the start of the game)
 
+"""
+Front Screen Setup
+"""
 
-''' 
-Front Screen Setup 
-'''
+
 def show_front_screen():
     """
-    Display the front screen of the game, allowing the player to enter their name and start or adjust settings.
+    Display the front screen of the game, allowing the player to enter their
+    name and start or adjust settings.
     """
     global play_button, settings_button, main_canvas, player_entry
 
     # Create the main canvas for the front screen
-    main_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
+    main_canvas = Canvas(
+        window,
+        width=canvasWidth,
+        height=canvasHeight,
+        bg="lightblue"
+    )
     main_canvas.pack()
-    main_canvas.create_image(0, 0, anchor="nw", image=background_image)  # Set background image
+    main_canvas.create_image(
+        0, 0, anchor="nw", image=background_image
+    )  # Set background image
 
     # Display the game title
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4 - 25, text="Santa's Sleigh Journey", font=("Arial Bold", 24), fill="black")
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 4 - 25,
+        text="Santa's Sleigh Journey",
+        font=("Arial Bold", 24),
+        fill="black",
+    )
 
     # Display player name entry prompt
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 60, text="Enter Your Name:", font=("Arial Bold", 14), fill="black")
-    player_entry = Entry(window, font=("Arial", 14))  # Input box for player's name
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2 - 60,
+        text="Enter Your Name:",
+        font=("Arial Bold", 14),
+        fill="black",
+    )
+    player_entry = Entry(window, font=("Arial", 14))  # Input box
     player_entry.place(x=canvasWidth // 2 - 120, y=canvasHeight // 2 - 30)
 
     # Play button to start the game
-    play_button = Button(window, text="Play", font=("Arial Bold", 14), bg="white", fg="black", command=start_game)
+    play_button = Button(
+        window,
+        text="Play",
+        font=("Arial Bold", 14),
+        bg="white",
+        fg="black",
+        command=start_game,
+    )
     play_button.place(x=canvasWidth // 2 - 40, y=canvasHeight // 2 + 10)
 
     # Settings button to open the settings screen
-    settings_button = Button(window, text="Settings", font=("Arial Bold", 14), bg="white", fg="black", command=show_settings)
+    settings_button = Button(
+        window,
+        text="Settings",
+        font=("Arial Bold", 14),
+        bg="white",
+        fg="black",
+        command=show_settings,
+    )
     settings_button.place(x=canvasWidth // 2 - 58, y=canvasHeight // 2 + 50)
 
     # Instructions for gameplay
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 120, text="Collect the gifts and avoid the Grinches.", font=("Arial Bold", 14), fill="black")
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 150, text="Enter the secret code as your name and the grinches won’t disturb you anymore.", font=("Arial Bold", 10), fill="black")
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 165, text="Hint: What’s the name of a person who doesn’t play by the rules?", font=("Arial Bold", 10), fill="black")
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2 + 120,
+        text="Collect the gifts and avoid the Grinches.",
+        font=("Arial Bold", 14),
+        fill="black",
+    )
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2 + 150,
+        text="Enter cheatcodes as your name for more fun.",
+        font=("Arial Bold", 10),
+        fill="black",
+    )
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2 + 165,
+        text="Hint 1: The name of a person who doesn’t play by the rules.",
+        font=("Arial Bold", 10),
+        fill="black",
+    )
 
 
-''' 
-Hide Front Screen 
-'''
+"""
+Hide Front Screen
+"""
+
+
 def hide_front_screen():
     """
-    Hide the front screen elements to transition to another screen (like settings or game screen).
+    Hide the front screen elements to transition to another screen
+    (like settings or game screen).
     """
     global play_button, settings_button, main_canvas, player_entry
-    
+
     # Hide the canvas and delete all elements from it
     if main_canvas:
         main_canvas.pack_forget()
@@ -160,12 +225,14 @@ def hide_front_screen():
         player_entry.destroy()
 
 
-''' 
-Show Settings Screen 
-'''
+"""
+Show Settings Screen
+"""
+
+
 def show_settings():
     """
-    Display the settings screen where players can adjust game settings like jump control.
+    Display the settings screen where players can adjust game settings.
     """
     global back_button, jump_option_button
 
@@ -175,25 +242,68 @@ def show_settings():
     # Display the settings screen
     main_canvas.pack()
     main_canvas.create_image(0, 0, anchor="nw", image=background_image)
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 4, text="Settings", font=("Arial Bold", 24), fill="black")
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 4,
+        text="Settings",
+        font=("Arial Bold", 24),
+        fill="black",
+    )
 
     # Display the jump control setting
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 60, text="Select Jump Control Method:", font=("Arial", 14), fill="black")
-    jump_option_button = Button(window, text=f"Jump with {'Space Bar' if use_space_bar else 'Mouse Click'}", font=("Arial", 14), bg="white", fg="black", command=toggle_jump_method)
-    jump_option_button.place(x=canvasWidth // 2 - 110, y=canvasHeight // 2 - 20)
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2 - 60,
+        text="Select Jump Control Method:",
+        font=("Arial", 14),
+        fill="black",
+    )
+    jump_option_button = Button(
+        window,
+        text=f"Jump with {'Space Bar' if use_space_bar else 'Mouse Click'}",
+        font=("Arial", 14),
+        bg="white",
+        fg="black",
+        command=toggle_jump_method,
+    )
+    jump_option_button.place(
+        x=canvasWidth // 2 - 110,
+        y=canvasHeight // 2 - 20
+    )
 
     # Display additional game control options
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 50, text="Press 'P' to Pause the game", font=("Arial", 12), fill="black")
-    main_canvas.create_text(canvasWidth // 2, canvasHeight // 2 + 80, text="Press 'B' for Boss Key", font=("Arial", 12), fill="black")
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2 + 50,
+        text="Press 'P' to Pause the game",
+        font=("Arial", 12),
+        fill="black",
+    )
+    main_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2 + 80,
+        text="Press 'B' for Boss Key",
+        font=("Arial", 12),
+        fill="black",
+    )
 
     # Back button to return to the front screen
-    back_button = Button(window, text="Save and Return", font=("Arial Bold", 14), bg="red", fg="black", command=hide_settings)
+    back_button = Button(
+        window,
+        text="Save and Return",
+        font=("Arial Bold", 14),
+        bg="red",
+        fg="black",
+        command=hide_settings,
+    )
     back_button.place(x=canvasWidth // 2 - 93, y=canvasHeight // 2 + 110)
 
 
-''' 
-Hide Settings Screen 
-'''
+"""
+Hide Settings Screen
+"""
+
+
 def hide_settings():
     """
     Hide the settings screen and return to the front screen.
@@ -216,34 +326,42 @@ def hide_settings():
     show_front_screen()
 
 
-''' 
-Toggle Jump Method 
-'''
+"""
+Toggle Jump Method
+"""
+
+
 def toggle_jump_method():
     """
     Toggle the jump control method between using the Space Bar and Mouse Click.
     """
     global use_space_bar, jump_option_button
-    use_space_bar = not use_space_bar  # Switch between Space Bar and Mouse Click
-    jump_option_button.config(text=f"Jump with {'Space Bar' if use_space_bar else 'Mouse Click'}")
+    use_space_bar = not use_space_bar  # Switch controls
+    jump_option_button.config(
+        text=f"Jump with {'Space Bar' if use_space_bar else 'Mouse Click'}"
+    )
 
 
-''' 
-Start Game Setup 
-'''
+"""
+Start Game Setup
+"""
+
+
 def start_game():
     """
     Initialize all game variables and start the game loop.
     """
-    global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning, clouds, obstacles, gifts, hearts, player_name, difficulty_increment_time, obstacleSpeed, giftSpeed
-    
+    global santa, santaY, santaVelocity, game_canvas, lives, score, gameRunning
+    global clouds, obstacles, gifts, hearts, player_name, santaCollision
+    global difficulty_increment_time, obstacleSpeed, giftSpeed
+
     # Get the player's name from the entry or use "Player" if none is provided
     player_name = player_entry.get().strip() or "Player"
-    
+
     # Secret cheat code to disable Grinch collisions
     if player_name == "Cheater":
         santaCollision = False
-    
+
     # Hide the front screen to display the game canvas
     hide_front_screen()
 
@@ -260,19 +378,27 @@ def start_game():
     hearts = []
 
     # Create the game canvas
-    if player_name == "Pinkie Pie": # Secret cheat code to change background color
-        game_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightpink")
-        game_canvas.pack()
+    if player_name == "Pinkie Pie":  # Cheat code to change background color
+        game_canvas = Canvas(
+            window, width=canvasWidth, height=canvasHeight, bg="lightpink"
+        )
     else:
-        game_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
-        game_canvas.pack()
+        game_canvas = Canvas(
+            window, width=canvasWidth, height=canvasHeight, bg="lightblue"
+        )
         game_canvas.create_image(0, 0, anchor="nw", image=background_image)
+    game_canvas.pack()
 
     # Set up Santa's initial position and velocity
     santaY = (canvasHeight // 2) - (santaSize // 2)
     santaVelocity = 0
     santaX = 50
-    santa = game_canvas.create_image(santaX, santaY, anchor='nw', image=santaImage)
+    santa = game_canvas.create_image(
+        santaX,
+        santaY,
+        anchor="nw",
+        image=santaImage
+    )
 
     # Create initial game elements
     create_clouds()
@@ -284,12 +410,14 @@ def start_game():
     game_loop()
 
 
-''' 
-Create Hearts Display 
-'''
+"""
+Create Hearts Display
+"""
+
+
 def create_hearts():
     """
-    Create heart icons to represent the player's lives at the top-right of the canvas.
+    Create heart icons to represent the player's lives.
     """
     global hearts
     x = canvasWidth - (heartSize + 10) * 3  # Positioning hearts with spacing
@@ -298,13 +426,17 @@ def create_hearts():
 
     # Create and add hearts to the list to display lives
     for i in range(3):
-        heart = game_canvas.create_image(x + i * (heartSize + 10), y, anchor="nw", image=heartImage)
+        heart = game_canvas.create_image(
+            x + i * (heartSize + 10), y, anchor="nw", image=heartImage
+        )
         hearts.append(heart)
 
 
-''' 
-Update Hearts Display 
-'''
+"""
+Update Hearts Display
+"""
+
+
 def update_hearts():
     """
     Update the heart icons based on the player's current number of lives.
@@ -313,26 +445,38 @@ def update_hearts():
 
     # Update each heart icon to be full or empty based on the player's lives
     for i in range(3):
-        if i < lives:
-            game_canvas.itemconfig(hearts[i], image=heartImage)  # Full heart
-        else:
-            game_canvas.itemconfig(hearts[i], image=lostHeartImage)  # Empty heart
+        if i < lives:  # Full heart
+            game_canvas.itemconfig(hearts[i], image=heartImage)
+        else:  # Empty heart
+            game_canvas.itemconfig(hearts[i], image=lostHeartImage)
 
-''' 
-Score Display Setup 
-'''
+
+"""
+Score Display Setup
+"""
+
+
 def create_score_display():
     """
     Create the score display at the top-left corner of the game canvas.
     """
     global score_label
     # Create the score label with an initial score of 0
-    score_label = game_canvas.create_text(10, 10, anchor="nw", text="Score: 0", font=("Arial Bold", 16), fill="black")
+    score_label = game_canvas.create_text(
+        10,
+        10,
+        anchor="nw",
+        text="Score: 0",
+        font=("Arial Bold", 16),
+        fill="black"
+    )
 
 
-''' 
-Update Score Display 
-'''
+"""
+Update Score Display
+"""
+
+
 def update_score_display():
     """
     Update the score display with the current score.
@@ -341,12 +485,15 @@ def update_score_display():
     game_canvas.itemconfig(score_label, text=f"Score: {score}")
 
 
-''' 
-Create Clouds 
-'''
+"""
+Create Clouds
+"""
+
+
 def create_clouds():
     """
-    Create clouds for the game environment. Clouds are positioned at the top and bottom of the canvas.
+    Create clouds for the game environment. Clouds are positioned at the top
+    and bottom of the canvas.
     """
     global clouds
     clouds.clear()  # Clear existing clouds if restarting
@@ -366,13 +513,19 @@ def create_clouds():
         x = startX
         startX += 267  # Space between clouds
         y = rand(320, 330)  # Random Y position for bottom section clouds
-        cloud = game_canvas.create_image(x, y, anchor="nw", image=cloudDownImage)
+        cloud = game_canvas.create_image(
+            x,
+            y,
+            anchor="nw",
+            image=cloudDownImage)
         clouds.append(cloud)
 
 
-''' 
-Move Clouds 
-'''
+"""
+Move Clouds
+"""
+
+
 def move_clouds():
     """
     Move the clouds continuously to the left, creating a scrolling effect.
@@ -385,26 +538,29 @@ def move_clouds():
 
         # If the cloud moves off-screen to the left, reposition it to the right
         if cloud_coords is not None and cloud_coords[2] < 0:
-            new_x = canvasWidth + rand(0, 100)  # Randomize new X position to create variation
+            new_x = canvasWidth + rand(0, 100)
             new_y = cloud_coords[1]  # Keep the same Y position
             game_canvas.coords(cloud, new_x, new_y)
 
 
-''' 
-Santa Physics 
-'''
+"""
+Santa Physics
+"""
+
+
 def santa_physics():
     """
-    Handle Santa's physics, including movement, collision detection, and life management.
+    Handle Santa's physics, including movement, collision detection, and life
+    management.
     """
     global santaY, santaVelocity, lives, gameRunning
 
-    # Adjust Santa's velocity based on whether he is jumping or affected by gravity
+    # Adjust Santa's velocity
     if isJumping:
         santaVelocity += jumpStrength
     else:
         santaVelocity += gravity
-    
+
     # Clamp Santa's velocity to ensure it does not exceed maximum limits
     santaVelocity = max(-maxVelocity, min(santaVelocity, maxVelocity))
 
@@ -426,22 +582,24 @@ def santa_physics():
         # If Santa still has lives, reset his position after a brief pause
         if lives > 0:
             gameRunning = False
-            window.after(500, reset_santa_position)  # Pause briefly before resetting position
+            window.after(500, reset_santa_position)
 
         # If no lives are left, end the game
         else:
-            update_leaderboard()  # Update leaderboard data
-            save_progress()  # Save progress to JSON file
-            show_game_over_screen()  # Show the Game Over screen
+            update_leaderboard()
+            save_progress()
+            show_game_over_screen()
             gameRunning = False
 
     # Update Santa's position on the canvas
     game_canvas.coords(santa, 50, santaY)
 
 
-''' 
-Reset Santa Position 
-'''
+"""
+Reset Santa Position
+"""
+
+
 def reset_santa_position():
     """
     Reset Santa's position to the middle of the screen after losing a life.
@@ -455,7 +613,7 @@ def reset_santa_position():
     if santaY > targetY:
         santaY -= 5  # Move up by 5 pixels per step
         game_canvas.coords(santa, 50, santaY)
-        window.after(20, reset_santa_position)  # Continue adjusting position until target is reached
+        window.after(20, reset_santa_position)  # Continue adjusting position
     else:
         # Once Santa is reset, resume the game
         santaY = targetY
@@ -464,9 +622,11 @@ def reset_santa_position():
         game_loop()  # Restart the game loop
 
 
-''' 
-Santa Jump Controls 
-'''
+"""
+Santa Jump Controls
+"""
+
+
 def santa_jump(event):
     """
     Set the jump flag to True, initiating Santa's jump.
@@ -483,12 +643,15 @@ def stop_jump(event):
     isJumping = False
 
 
-''' 
-Setup Controls 
-'''
+"""
+Setup Controls
+"""
+
+
 def setup_controls():
     """
-    Set up controls for Santa's jump, depending on the selected control method (Space Bar or Mouse Click).
+    Set up controls for Santa's jump, depending on the selected control
+    method (Space Bar or Mouse Click).
     """
     if use_space_bar:
         # Bind jump and release actions to the Space Bar
@@ -508,15 +671,19 @@ def setup_controls():
         window.unbind("<KeyRelease-space>")
 
 
-''' 
-Toggle Pause 
-'''
+"""
+Toggle Pause
+"""
+
+
 def toggle_pause(event):
     """
-    Toggle the pause state of the game. When paused, add an overlay, show options to resume or end the game, 
-    and add a snowflake effect in the background.
+    Toggle the pause state of the game. When paused, add an overlay, show
+    options to resume or end the game, and add a snowflake effect in the
+    background.
     """
-    global gameRunning, paused, pause_overlay, resume_button, end_game_button, snowflakes
+    global gameRunning, paused, pause_overlay, resume_button, end_game_button
+    global snowflakes
 
     if not paused:
         # Pause the game
@@ -524,36 +691,63 @@ def toggle_pause(event):
         paused = True
 
         # Create an overlay to indicate the game is paused
-        pause_overlay = game_canvas.create_rectangle(0, 0, canvasWidth, canvasHeight, fill="lightblue", stipple="gray50")
+        pause_overlay = game_canvas.create_rectangle(
+            0, 0, canvasWidth, canvasHeight, fill="lightblue", stipple="gray50"
+        )
 
         # Add snowflakes to the pause screen
         snowflakes = []
         colors = ["white", "#fefefe", "#dfdfdf"]
 
-        for i in range(100):  # You can adjust the number of snowflakes
+        for _ in range(100):  # Adjust the number of snowflakes as needed
             x = rand(0, canvasWidth - 1)
             y = rand(0, canvasHeight - 1)
             size = rand(2, 5)
             color = colors[rand(0, 2)]
-            snowflake = game_canvas.create_oval(x, y, x + size, y + size, fill=color, outline=color)
+            snowflake = game_canvas.create_oval(
+                x, y, x + size, y + size, fill=color, outline=color
+            )
             snowflakes.append(snowflake)
 
         # Create resume and end game buttons on the pause screen
-        resume_button = Button(window, text="Resume", font=("Arial Bold", 14), bg="white", fg="black", command=resume_game)
-        resume_button.place(x=canvasWidth // 2 - 50, y=canvasHeight // 2 - 30)
-        end_game_button = Button(window, text="End Game", font=("Arial Bold", 14), bg="white", fg="black", command=end_game_from_pause)
-        end_game_button.place(x=canvasWidth // 2 - 60, y=canvasHeight // 2 + 10)
+        resume_button = Button(
+            window,
+            text="Resume",
+            font=("Arial Bold", 14),
+            bg="white",
+            fg="black",
+            command=resume_game,
+        )
+        resume_button.place(
+            x=canvasWidth // 2 - 50,
+            y=canvasHeight // 2 - 30
+        )
+        end_game_button = Button(
+            window,
+            text="End Game",
+            font=("Arial Bold", 14),
+            bg="white",
+            fg="black",
+            command=end_game_from_pause,
+        )
+        end_game_button.place(
+            x=canvasWidth // 2 - 60,
+            y=canvasHeight // 2 + 10
+        )
     else:
         # Resume the game if it is currently paused
         resume_game()
 
 
-''' 
-Boss Key 
-'''
+"""
+Boss Key
+"""
+
+
 def boss_key(event):
     """
-    Show or hide a "boss key" overlay that disguises the game as a spreadsheet to avoid detection.
+    Show or hide a "boss key" overlay that disguises the game as a
+    spreadsheet to avoid detection.
     """
     global gameRunning, paused, boss_overlay
 
@@ -561,7 +755,9 @@ def boss_key(event):
         # Pause the game and add the boss key overlay
         gameRunning = False
         paused = True
-        boss_overlay = game_canvas.create_image(0, 0, anchor="nw", image=spreadsheet_image)
+        boss_overlay = game_canvas.create_image(
+            0, 0, anchor="nw", image=spreadsheet_image
+        )
     else:
         # Remove the boss key overlay and resume the game
         if boss_overlay:
@@ -571,12 +767,15 @@ def boss_key(event):
         game_loop()  # Restart the game loop
 
 
-''' 
-Resume Game 
-'''
+"""
+Resume Game
+"""
+
+
 def resume_game():
     """
-    Resume the game after being paused, removing any pause overlays and buttons.
+    Resume the game after being paused, removing any pause overlays
+    and buttons.
     """
     global gameRunning, paused, pause_overlay, resume_button, end_game_button
 
@@ -604,12 +803,15 @@ def resume_game():
     game_loop()
 
 
-''' 
-End Game from Pause 
-'''
+"""
+End Game from Pause
+"""
+
+
 def end_game_from_pause():
     """
-    End the game from the paused state, remove any pause overlays, update leaderboard, and show the Game Over screen.
+    End the game from the paused state, remove any pause overlays,
+    update leaderboard, and show the Game Over screen.
     """
     global resume_button, end_game_button, pause_overlay
 
@@ -631,25 +833,31 @@ def end_game_from_pause():
     show_game_over_screen()
 
 
-''' 
-Create Gift 
-'''
+"""
+Create Gift
+"""
+
+
 def create_gift():
     """
-    Create a new gift at a random vertical position on the right edge of the canvas.
+    Create a new gift at a random vertical position on the right edge
+    of the canvas.
     """
     x = canvasWidth  # Start at the right edge of the canvas
-    y = rand(120, canvasHeight - giftSize - 120)  # Random Y position to avoid top and bottom edges
+    y = rand(120, canvasHeight - giftSize - 120)  # Random Y position
     gift = game_canvas.create_image(x, y, anchor="nw", image=giftImage)
     gifts.append(gift)  # Add the new gift to the list of gifts
 
 
-''' 
-Move Gifts 
-'''
+"""
+Move Gifts
+"""
+
+
 def move_gifts():
     """
-    Move the gifts across the canvas and handle collision with Santa or removal if off-screen.
+    Move the gifts across the canvas and handle collision with Santa
+    or removal if off-screen.
     """
     global score
 
@@ -664,8 +872,12 @@ def move_gifts():
 
         # Check if the gift is colliding with Santa
         if gift_coords and santa_coords:
-            if (santa_coords[0] < gift_coords[2] and santa_coords[2] > gift_coords[0] and
-                    santa_coords[1] < gift_coords[3] and santa_coords[3] > gift_coords[1]):
+            if (
+                santa_coords[0] < gift_coords[2]
+                and santa_coords[2] > gift_coords[0]
+                and santa_coords[1] < gift_coords[3]
+                and santa_coords[3] > gift_coords[1]
+            ):
                 # Delete the gift and update the score if collected
                 game_canvas.delete(gift)
                 gifts.remove(gift)
@@ -677,25 +889,31 @@ def move_gifts():
                 gifts.remove(gift)
 
 
-''' 
-Create Obstacle 
-'''
+"""
+Create Obstacle
+"""
+
+
 def create_obstacle():
     """
-    Create a new obstacle at a random vertical position on the right edge of the canvas.
+    Create a new obstacle at a random vertical position on the right
+    edge of the canvas.
     """
     x = canvasWidth  # Start at the right edge of the canvas
-    y = rand(120, canvasHeight - obstacleHeight - 120)  # Random Y position within bounds
-    obstacle = game_canvas.create_image(x, y, anchor='nw', image=grinchImage)
+    y = rand(120, canvasHeight - obstacleHeight - 120)  # Random Y position
+    obstacle = game_canvas.create_image(x, y, anchor="nw", image=grinchImage)
     obstacles.append(obstacle)  # Add the new obstacle to the list of obstacles
 
 
-''' 
-Move Obstacles 
-'''
+"""
+Move Obstacles
+"""
+
+
 def move_obstacles():
     """
-    Move obstacles across the canvas and handle collision with Santa or removal if off-screen.
+    Move obstacles across the canvas and handle collision with Santa
+    or removal if off-screen.
     """
     global santaCollision
 
@@ -710,8 +928,12 @@ def move_obstacles():
 
         # Check if the obstacle is colliding with Santa
         if obstacle_coords and santa_coords:
-            if (santa_coords[0] < obstacle_coords[2] and santa_coords[2] > obstacle_coords[0] and
-                    santa_coords[1] < obstacle_coords[3] and santa_coords[3] > obstacle_coords[1]):
+            if (
+                santa_coords[0] < obstacle_coords[2]
+                and santa_coords[2] > obstacle_coords[0]
+                and santa_coords[1] < obstacle_coords[3]
+                and santa_coords[3] > obstacle_coords[1]
+            ):
                 # Delete the obstacle if it collides with Santa
                 game_canvas.delete(obstacle)
                 obstacles.remove(obstacle)
@@ -725,12 +947,15 @@ def move_obstacles():
                 obstacles.remove(obstacle)
 
 
-''' 
-Show Game Over Screen 
-'''
+"""
+Show Game Over Screen
+"""
+
+
 def show_game_over_screen():
     """
-    Display the Game Over screen with a snowflake effect, game over text, and buttons for main menu and leaderboard.
+    Display the Game Over screen with a snowflake effect, game over text,
+    and buttons for main menu and leaderboard.
     """
     global back_button, view_leaderboard_button, game_canvas, snowflakes
 
@@ -747,49 +972,96 @@ def show_game_over_screen():
     colors = ["white", "#fefefe", "#dfdfdf"]
 
     # Create multiple snowflakes with random positions, sizes, and colors
-    for i in range(100):  # You can adjust the number of snowflakes
+    for _ in range(100):  # You can adjust the number of snowflakes
         x = rand(0, canvasWidth - 1)
         y = rand(0, canvasHeight - 1)
         size = rand(2, 5)
         color = colors[rand(0, 2)]
-        snowflake = game_canvas.create_oval(x, y, x + size, y + size, fill=color, outline=color)
+        snowflake = game_canvas.create_oval(
+            x, y, x + size, y + size, fill=color, outline=color
+        )
         snowflakes.append(snowflake)
 
     # Add "Game Over" text to the canvas
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 4 - 30, text="Game Over", font=("Arial Bold", 28), fill="black")
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 2 - 30, text=f"Your Score: {score}", font=("Arial Bold", 20), fill="black")
+    game_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 4 - 30,
+        text="Game Over",
+        font=("Arial Bold", 28),
+        fill="black",
+    )
+    game_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 2 - 30,
+        text=f"Your Score: {score}",
+        font=("Arial Bold", 20),
+        fill="black",
+    )
 
     # Create buttons to navigate back to the main menu or view the leaderboard
-    back_button = Button(window, text="Main Menu", font=("Arial Bold", 14), bg="white", fg="black", command=back_to_main_menu)
-    back_button.place(x=canvasWidth // 2 - 60, y=canvasHeight // 2 + 40 - 30)
-    view_leaderboard_button = Button(window, text="View Leaderboard", font=("Arial Bold", 14), bg="white", fg="black", command=show_leaderboard)
-    view_leaderboard_button.place(x=canvasWidth // 2 - 90, y=canvasHeight // 2 + 80 - 30)
+    back_button = Button(
+        window,
+        text="Main Menu",
+        font=("Arial Bold", 14),
+        bg="white",
+        fg="black",
+        command=back_to_main_menu,
+    )
+    back_button.place(x=canvasWidth // 2 - 60, y=canvasHeight // 2 + 10)
+
+    view_leaderboard_button = Button(
+        window,
+        text="View Leaderboard",
+        font=("Arial Bold", 14),
+        bg="white",
+        fg="black",
+        command=show_leaderboard,
+    )
+    view_leaderboard_button.place(
+        x=canvasWidth // 2 - 90,
+        y=canvasHeight // 2 + 50
+    )
 
     # Add Autosave notice
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 4 + 250, text="Progress and leaderboard get automatically saved.", font=("Arial Bold", 12), fill="black")
+    game_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 4 + 250,
+        text="Progress and leaderboard get automatically saved.",
+        font=("Arial Bold", 12),
+        fill="black",
+    )
 
-''' 
-Update Leaderboard 
-'''
+
+"""
+Update Leaderboard
+"""
+
+
 def update_leaderboard():
     """
-    Update the leaderboard with the player's current score, sort it, and keep only the top 10 scores.
+    Update the leaderboard with the player's current score, sort it, and keep
+    only the top 10 scores.
     """
     global leaderboard_data, player_name
 
     # Only update leaderboard if the score is greater than zero
     if score > 0:
-        leaderboard_data.append((player_name, score))  # Add the player's name and score to the leaderboard
-        leaderboard_data.sort(key=lambda x: x[1], reverse=True)  # Sort leaderboard by score in descending order
+        leaderboard_data.append((player_name, score))  # Add name and score
+        leaderboard_data.sort(
+            key=lambda x: x[1], reverse=True
+        )  # Sort leaderboard by score
         leaderboard_data = leaderboard_data[:10]  # Keep only the top 10 scores
 
 
-''' 
-Back to Main Menu 
-'''
+"""
+Back to Main Menu
+"""
+
+
 def back_to_main_menu():
     """
-    Navigate back to the main menu, removing any existing game elements from the screen.
+    Navigate back to the main menu, removing any existing game elements
+    from the screen.
     """
     global back_button, view_leaderboard_button, game_canvas
 
@@ -807,12 +1079,15 @@ def back_to_main_menu():
     show_front_screen()
 
 
-''' 
-Show Leaderboard 
-'''
+"""
+Show Leaderboard
+"""
+
+
 def show_leaderboard():
     """
-    Display the leaderboard with the top 10 scores, including a snowflake effect in the background.
+    Display the leaderboard with the top 10 scores, including a snowflake
+    effect in the background.
     """
     global back_button, game_canvas, view_leaderboard_button, snowflakes
 
@@ -821,31 +1096,63 @@ def show_leaderboard():
     game_canvas.configure(bg="lightblue")
 
     # Create leaderboard title
-    game_canvas.create_text(canvasWidth // 2, canvasHeight // 8, text="Leaderboard", font=("Arial Bold", 28), fill="black")
+    game_canvas.create_text(
+        canvasWidth // 2,
+        canvasHeight // 8,
+        text="Leaderboard",
+        font=("Arial Bold", 28),
+        fill="black",
+    )
 
     # Add snowflakes effect in the background
     snowflakes = []
     colors = ["white", "#fefefe", "#dfdfdf"]
 
     # Create multiple snowflakes with random positions, sizes, and colors
-    for i in range(100):  # You can adjust the number of snowflakes
+    for _ in range(100):  # You can adjust the number of snowflakes
         x = rand(0, canvasWidth - 1)
         y = rand(0, canvasHeight - 1)
         size = rand(2, 5)
         color = colors[rand(0, 2)]
-        snowflake = game_canvas.create_oval(x, y, x + size, y + size, fill=color, outline=color)
+        snowflake = game_canvas.create_oval(
+            x, y, x + size, y + size, fill=color, outline=color
+        )
         snowflakes.append(snowflake)
 
     # Display leaderboard entries
     for i in range(10):
         if i < len(leaderboard_data):
             name, score = leaderboard_data[i]
-            game_canvas.create_text(canvasWidth // 4, canvasHeight // 4 + i * 30, text=f"{i + 1}. {name}", font=("Arial", 16), fill="black")
-            game_canvas.create_text(3 * canvasWidth // 4, canvasHeight // 4 + i * 30, text=f"{score}", font=("Arial", 16), fill="black")
+            game_canvas.create_text(
+                canvasWidth // 4,
+                canvasHeight // 4 + i * 30,
+                text=f"{i + 1}. {name}",
+                font=("Arial", 16),
+                fill="black",
+            )
+            game_canvas.create_text(
+                3 * canvasWidth // 4,
+                canvasHeight // 4 + i * 30,
+                text=f"{score}",
+                font=("Arial", 16),
+                fill="black",
+            )
         else:
             # If no entry exists for the rank, display placeholder text
-            game_canvas.create_text(canvasWidth // 4, canvasHeight // 4 + i * 30, text=f"{i + 1}. --", font=("Arial", 16), fill="gray")
-            game_canvas.create_text(3 * canvasWidth // 4, canvasHeight // 4 + i * 30, text="--", font=("Arial", 16), fill="gray")
+            game_canvas.create_text(
+                canvasWidth // 4,
+                canvasHeight // 4 + i * 30,
+                text=f"{i + 1}. --",
+                font=("Arial", 16),
+                fill="gray",
+            )
+            game_canvas.create_text(
+                3 * canvasWidth // 4,
+                canvasHeight // 4 + i * 30,
+                text="--",
+                font=("Arial", 16),
+                fill="gray",
+            )
 
     # Destroy any existing buttons to avoid duplicates
     if view_leaderboard_button:
@@ -856,13 +1163,22 @@ def show_leaderboard():
         back_button = None
 
     # Create the new "Back" button to return to the game over screen
-    back_button = Button(window, text="Back", font=("Arial Bold", 14), bg="white", fg="black", command=show_game_over_screen)
+    back_button = Button(
+        window,
+        text="Back",
+        font=("Arial Bold", 14),
+        bg="white",
+        fg="black",
+        command=show_game_over_screen,
+    )
     back_button.place(x=30, y=30)
 
 
-''' 
-Save Game Progress 
-'''
+"""
+Save Game Progress
+"""
+
+
 def save_progress():
     """
     Save the leaderboard data and game settings to a JSON file.
@@ -872,9 +1188,7 @@ def save_progress():
     # Data to be saved, including leaderboard and settings
     data_to_save = {
         "leaderboard": leaderboard_data,
-        "settings": {
-            "use_space_bar": use_space_bar
-        }
+        "settings": {"use_space_bar": use_space_bar},
     }
 
     # Write the data to "game_data.json"
@@ -882,15 +1196,18 @@ def save_progress():
         json.dump(data_to_save, file)
 
 
-''' 
-Game Loop 
-'''
+"""
+Game Loop
+"""
+
+
 def game_loop():
     """
-    Main game loop that updates game elements such as clouds, gifts, obstacles, and score.
-    The loop runs continuously while the game is running.
+    Main game loop that updates game elements such as clouds, gifts, obstacles,
+    and score. The loop runs continuously while the game is running.
     """
-    global lastGiftTime, lastObstacleTime, lastScoreTime, score, gameRunning, obstacleSpeed, difficulty_increment_time
+    global lastGiftTime, lastObstacleTime, lastScoreTime, score
+    global gameRunning, obstacleSpeed, difficulty_increment_time
 
     if gameRunning:
         # Update game elements
@@ -904,9 +1221,9 @@ def game_loop():
 
         # Update the score every second
         if currentTime - lastScoreTime >= 1:
-            if player_name == "Speedy": # Secret cheat code to increase score faster
+            if player_name == "Speedy":  # Cheat code to increase score faster
                 score += 100
-            else:   
+            else:
                 score += 10
             lastScoreTime = currentTime
             update_score_display()
@@ -930,9 +1247,9 @@ def game_loop():
         window.after(20, game_loop)
 
 
-''' 
-Initialize Game Window 
-'''
+"""
+Initialize Game Window
+"""
 # Display the front screen of the game
 show_front_screen()
 
