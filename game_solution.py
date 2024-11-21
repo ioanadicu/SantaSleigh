@@ -260,9 +260,13 @@ def start_game():
     hearts = []
 
     # Create the game canvas
-    game_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
-    game_canvas.pack()
-    game_canvas.create_image(0, 0, anchor="nw", image=background_image)
+    if player_name == "Pinkie Pie":
+        game_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightpink")
+        game_canvas.pack()
+    else:
+        game_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightblue")
+        game_canvas.pack()
+        game_canvas.create_image(0, 0, anchor="nw", image=background_image)
 
     # Set up Santa's initial position and velocity
     santaY = (canvasHeight // 2) - (santaSize // 2)
