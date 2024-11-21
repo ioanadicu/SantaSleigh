@@ -260,7 +260,7 @@ def start_game():
     hearts = []
 
     # Create the game canvas
-    if player_name == "Pinkie Pie":
+    if player_name == "Pinkie Pie": # Secret cheat code to change background color
         game_canvas = Canvas(window, width=canvasWidth, height=canvasHeight, bg="lightpink")
         game_canvas.pack()
     else:
@@ -590,6 +590,11 @@ def resume_game():
     if end_game_button:
         end_game_button.destroy()
 
+    # Remove snowflakes
+    for snowflake in snowflakes:
+        game_canvas.delete(snowflake)
+    snowflakes.clear()
+
     # Update game state to resume
     paused = False
     gameRunning = True
@@ -899,7 +904,7 @@ def game_loop():
 
         # Update the score every second
         if currentTime - lastScoreTime >= 1:
-            if player_name == "Speedy":
+            if player_name == "Speedy": # Secret cheat code to increase score faster
                 score += 100
             else:   
                 score += 10
